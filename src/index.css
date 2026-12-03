@@ -1,0 +1,157 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  color-scheme: dark;
+  --gold: #d6b56d;
+  --emerald: #35c98a;
+}
+
+@layer base {
+  html {
+    -webkit-text-size-adjust: 100%;
+    -webkit-tap-highlight-color: transparent;
+  }
+  body {
+    @apply bg-obsidian font-sans text-ink antialiased;
+    background-image:
+      radial-gradient(1100px 560px at 6% -12%, rgba(139, 124, 246, 0.1), transparent 62%),
+      radial-gradient(900px 520px at 104% 112%, rgba(53, 201, 138, 0.06), transparent 60%);
+    background-attachment: fixed;
+    overscroll-behavior-y: none;
+  }
+  :focus-visible {
+    outline: 2px solid var(--gold);
+    outline-offset: 2px;
+    border-radius: 6px;
+  }
+  input,
+  select,
+  textarea,
+  button {
+    font: inherit;
+  }
+  ::selection {
+    background: rgba(214, 181, 109, 0.3);
+  }
+}
+
+@layer components {
+  /* Money is set in the serif with lining, tabular figures so columns of amounts line up. */
+  .money {
+    @apply font-display;
+    font-variant-numeric: lining-nums tabular-nums;
+    font-feature-settings: 'lnum', 'tnum';
+  }
+  .panel {
+    @apply rounded-2xl border border-hairline bg-surface;
+  }
+  .field {
+    @apply w-full rounded-xl border border-hairline bg-obsidian/60 px-3.5 py-2.5 text-[15px] text-ink placeholder:text-mute/60;
+    transition: border-color 120ms ease;
+  }
+  .field:focus {
+    @apply border-gold/60 outline-none;
+  }
+  .btn {
+    @apply inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold transition-colors;
+  }
+  .btn-primary {
+    @apply btn bg-gold text-obsidian hover:bg-[#e2c583] disabled:opacity-50;
+  }
+  .btn-quiet {
+    @apply btn border border-hairline bg-elevated text-ink hover:border-gold/40;
+  }
+}
+
+dialog.sheet {
+  @apply m-auto w-[min(92vw,30rem)] max-w-none rounded-3xl border border-hairline bg-surface p-0 text-ink shadow-lift;
+  max-height: min(90dvh, 44rem);
+}
+dialog.sheet::backdrop {
+  background: rgba(5, 6, 8, 0.74);
+  backdrop-filter: blur(5px);
+}
+dialog.sheet[open] {
+  animation: sheet-in 180ms ease-out;
+}
+@keyframes sheet-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* Switching profile is the one moment that earns a transition. */
+.mode-swap {
+  animation: mode-swap 260ms ease-out;
+}
+@keyframes mode-swap {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.safe-bottom {
+  padding-bottom: env(safe-area-inset-bottom);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* The detail card: a quarter-turn flip between the summary and the full record. */
+dialog.flip {
+  @apply m-auto overflow-hidden rounded-3xl border border-hairline bg-surface p-0 text-ink shadow-lift;
+  width: 90vw;
+  max-width: 34rem;
+  max-height: 90dvh;
+  overflow-y: auto;
+}
+@media (min-width: 768px) {
+  dialog.flip {
+    width: 42vw;
+    min-width: 28rem;
+  }
+}
+dialog.flip::backdrop {
+  background: rgba(5, 6, 8, 0.74);
+  backdrop-filter: blur(5px);
+}
+dialog.flip[open] {
+  animation: sheet-in 180ms ease-out;
+}
+.flip-card {
+  perspective: 1400px;
+}
+.flip-inner {
+  display: grid;
+  transition: transform 460ms cubic-bezier(0.3, 0.7, 0.2, 1);
+  transform-style: preserve-3d;
+}
+.flip-card.is-flipped .flip-inner {
+  transform: rotateY(180deg);
+}
+.flip-face {
+  grid-area: 1 / 1;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+.flip-back {
+  transform: rotateY(180deg);
+}
