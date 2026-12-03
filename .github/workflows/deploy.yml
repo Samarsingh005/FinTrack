@@ -1,0 +1,60 @@
+name: Deploy to GitHub Pages
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci
+
+      # The money logic is tested before every deploy; a failing test stops the release.
+      - run: npm test
+
+      - run: npm run build
+        env:
+          # Served from https://<you>.github.io/<repo-name>/
+          VITE_BASE: /${{ github.event.repository.name }}/
+          # These end up in the public bundle. That is fine for the values listed in .env.example,
+          # and the Supabase service-role key must never be added here.
+          VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
+          VITE_SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY }}
+          VITE_SUPABASE_USER_EMAIL: ${{ secrets.VITE_SUPABASE_USER_EMAIL }}
+          VITE_ACCESS_SALT: ${{ secrets.VITE_ACCESS_SALT }}
+          VITE_ACCESS_HASH: ${{ secrets.VITE_ACCESS_HASH }}
+          VITE_ACCESS_ITER: ${{ secrets.VITE_ACCESS_ITER }}
+
+      - uses: actions/configure-pages@v5
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
