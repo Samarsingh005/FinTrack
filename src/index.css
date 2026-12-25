@@ -3,9 +3,12 @@
 @tailwind utilities;
 
 :root {
-  color-scheme: dark;
-  --gold: #d6b56d;
-  --emerald: #35c98a;
+  color-scheme: light;
+  --brand: #1272b8;
+  --blue-950: #082b52;
+  --blue-900: #0b3d70;
+  --blue-800: #0b5798;
+  --orange: #f07820;
 }
 
 @layer base {
@@ -14,17 +17,20 @@
     -webkit-tap-highlight-color: transparent;
   }
   body {
-    @apply bg-obsidian font-sans text-ink antialiased;
-    background-image:
-      radial-gradient(1100px 560px at 6% -12%, rgba(139, 124, 246, 0.1), transparent 62%),
-      radial-gradient(900px 520px at 104% 112%, rgba(53, 201, 138, 0.06), transparent 60%);
+    @apply bg-blue-950 font-sans text-ink antialiased;
+    /* The blue frame: deep at the top, lifting into the lighter brand blue. */
+    background-image: linear-gradient(180deg, #082b52 0%, #0b3d70 38%, #0b5798 100%);
     background-attachment: fixed;
     overscroll-behavior-y: none;
   }
   :focus-visible {
-    outline: 2px solid var(--gold);
+    outline: 2px solid var(--brand);
     outline-offset: 2px;
     border-radius: 6px;
+  }
+  /* On the blue frame the focus ring has to be light to be seen. */
+  .on-blue :focus-visible {
+    outline-color: #ffffff;
   }
   input,
   select,
@@ -33,35 +39,41 @@
     font: inherit;
   }
   ::selection {
-    background: rgba(214, 181, 109, 0.3);
+    background: rgba(33, 142, 208, 0.28);
   }
 }
 
 @layer components {
-  /* Money is set in the serif with lining, tabular figures so columns of amounts line up. */
+  /* Amounts use Inter's tabular lining figures so columns of money line up. */
   .money {
-    @apply font-display;
     font-variant-numeric: lining-nums tabular-nums;
-    font-feature-settings: 'lnum', 'tnum';
+    font-feature-settings: 'lnum', 'tnum', 'cv11';
+    letter-spacing: -0.01em;
+    @apply font-semibold;
   }
   .panel {
-    @apply rounded-2xl border border-hairline bg-surface;
+    @apply rounded-2xl border border-hairline bg-surface shadow-card;
   }
   .field {
-    @apply w-full rounded-xl border border-hairline bg-obsidian/60 px-3.5 py-2.5 text-[15px] text-ink placeholder:text-mute/60;
-    transition: border-color 120ms ease;
+    @apply w-full rounded-xl border border-hairline bg-white px-3.5 py-2.5 text-[15px] text-ink placeholder:text-mute/70;
+    transition: border-color 120ms ease, box-shadow 120ms ease;
   }
   .field:focus {
-    @apply border-gold/60 outline-none;
+    @apply border-blue-600 outline-none;
+    box-shadow: 0 0 0 3px rgba(33, 142, 208, 0.18);
   }
   .btn {
     @apply inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold transition-colors;
   }
+  /* Orange asks for the main action. Dark text on it keeps the contrast readable. */
   .btn-primary {
-    @apply btn bg-gold text-obsidian hover:bg-[#e2c583] disabled:opacity-50;
+    @apply btn bg-orange-600 text-blue-950 hover:bg-orange-400 disabled:opacity-50;
+  }
+  .btn-blue {
+    @apply btn bg-blue-700 text-white hover:bg-blue-800 disabled:opacity-50;
   }
   .btn-quiet {
-    @apply btn border border-hairline bg-elevated text-ink hover:border-gold/40;
+    @apply btn border border-hairline bg-white text-ink hover:border-blue-400 hover:bg-blue-100;
   }
 }
 
@@ -70,7 +82,7 @@ dialog.sheet {
   max-height: min(90dvh, 44rem);
 }
 dialog.sheet::backdrop {
-  background: rgba(5, 6, 8, 0.74);
+  background: rgba(8, 43, 82, 0.62);
   backdrop-filter: blur(5px);
 }
 dialog.sheet[open] {
@@ -115,43 +127,56 @@ dialog.sheet[open] {
   }
 }
 
-/* The detail card: a quarter-turn flip between the summary and the full record. */
-dialog.flip {
-  @apply m-auto overflow-hidden rounded-3xl border border-hairline bg-surface p-0 text-ink shadow-lift;
-  width: 90vw;
-  max-width: 34rem;
-  max-height: 90dvh;
-  overflow-y: auto;
-}
-@media (min-width: 768px) {
-  dialog.flip {
-    width: 42vw;
-    min-width: 28rem;
-  }
-}
-dialog.flip::backdrop {
-  background: rgba(5, 6, 8, 0.74);
-  backdrop-filter: blur(5px);
-}
-dialog.flip[open] {
-  animation: sheet-in 180ms ease-out;
-}
+/* Purchase cards: tap anywhere to turn the card over. Both faces share one fixed size. */
 .flip-card {
-  perspective: 1400px;
+  perspective: 1200px;
+  height: 15rem;
+}
+.flip-card.flip-card-lg {
+  height: 26rem;
 }
 .flip-inner {
-  display: grid;
-  transition: transform 460ms cubic-bezier(0.3, 0.7, 0.2, 1);
+  position: relative;
+  height: 100%;
+  transition: transform 520ms cubic-bezier(0.3, 0.7, 0.2, 1);
   transform-style: preserve-3d;
 }
 .flip-card.is-flipped .flip-inner {
   transform: rotateY(180deg);
 }
 .flip-face {
-  grid-area: 1 / 1;
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
   backface-visibility: hidden;
   -webkit-backface-visibility: hidden;
+  border-radius: 1.25rem;
 }
 .flip-back {
   transform: rotateY(180deg);
+}
+/* With reduced motion the faces swap without turning. */
+@media (prefers-reduced-motion: reduce) {
+  .flip-inner {
+    transform-style: flat;
+  }
+  .flip-face {
+    backface-visibility: visible;
+  }
+  .flip-card:not(.is-flipped) .flip-back,
+  .flip-card.is-flipped .flip-front {
+    visibility: hidden;
+  }
+  .flip-card.is-flipped .flip-inner {
+    transform: none;
+  }
+  .flip-back {
+    transform: none;
+  }
+}
+
+/* A calm, thin scrollbar inside the card back. */
+.thin-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: #bcd2e6 transparent;
 }

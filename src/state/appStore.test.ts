@@ -48,7 +48,7 @@ describe('starting up', () => {
     expect(s.ready).toBe(true);
     expect(s.mode).toBe('dummy');
     expect(s.expiresAt).toBeNull();
-    expect(await s.db!.transactions.count()).toBeGreaterThan(50);
+    expect(await s.db!.transactions.count()).toBe(8);
     expect(s.realAvailable).toBe(true);
   });
 });

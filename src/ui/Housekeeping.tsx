@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import { generateRecurring } from '../data/actions';
+import { generateRecurring, upgradeCategories } from '../data/actions';
 import { useToday } from '../hooks/useBooks';
 import { useApp } from '../state';
 
@@ -19,6 +19,8 @@ export function Housekeeping() {
   useEffect(() => {
     if (!repo) return;
     void repo.purgeExpired().catch(() => undefined);
+    // Older books gain the newer default categories (Packed Food, Subscription) and their subcategories.
+    void upgradeCategories(repo).catch(() => undefined);
   }, [repo]);
 
   return null;

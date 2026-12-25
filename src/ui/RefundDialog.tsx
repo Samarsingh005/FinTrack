@@ -42,9 +42,7 @@ function RefundForm({ expense, onClose }: { expense: Transaction; onClose: () =>
   const [busy, setBusy] = useState(false);
 
   const category = expense.categoryId ? books.categoryById.get(expense.categoryId) : undefined;
-  const credit = expense.paymentMethod === 'credit_card';
-  const debt = credit ? (books.liabilityById.get(expense.liabilityId ?? 'credit_card')?.name ?? 'Credit card') : undefined;
-  const destination = credit ? `back against your ${(debt ?? 'credit card').toLowerCase()} balance` : `into ${POOL_NAME[primaryPool(expense)]}`;
+  const destination = `into ${POOL_NAME[primaryPool(expense)]}`;
 
   async function submit(e: FormEvent) {
     e.preventDefault();

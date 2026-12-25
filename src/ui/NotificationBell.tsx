@@ -64,7 +64,7 @@ function Item({ notice, onClose }: { notice: Notice; onClose: () => void }) {
         </div>
       )}
       <div className="mt-2 flex flex-wrap items-center gap-4 text-xs">
-        <Link to={notice.to} onClick={onClose} className="text-gold hover:underline">{notice.kind === 'budget' ? 'See budgets' : 'See activity'}</Link>
+        <Link to={notice.to} onClick={onClose} className="text-brand hover:underline">{notice.kind === 'budget' ? 'See budgets' : notice.kind === 'ipo' ? 'Open IPOs' : 'See activity'}</Link>
         <button type="button" className="text-mute hover:text-ink" onClick={() => void setNotice(repo, notice.key, 'snoozed', Date.now() + DAY)}>Snooze 1 day</button>
         <button type="button" className="text-mute hover:text-ink" onClick={() => void setNotice(repo, notice.key, 'dismissed')}>Dismiss</button>
       </div>
@@ -87,6 +87,7 @@ export function NotificationBell() {
         categories: books.categories,
         settings: books.settings,
         states: books.notices,
+        ipos: books.ipos,
         today,
         now: Date.now(),
         money: formatINR,
@@ -94,10 +95,10 @@ export function NotificationBell() {
 
   return (
     <>
-      <button type="button" onClick={() => setOpen(true)} aria-label={notices.length ? `Notifications, ${notices.length} waiting` : 'Notifications'} className="relative rounded-full p-2 text-mute hover:text-ink">
+      <button type="button" onClick={() => setOpen(true)} aria-label={notices.length ? `Notifications, ${notices.length} waiting` : 'Notifications'} className="relative rounded-full p-2 text-blue-100 hover:bg-white/10 hover:text-white">
         <Bell size={19} strokeWidth={1.8} aria-hidden />
         {notices.length > 0 && (
-          <span className="absolute right-0.5 top-0.5 grid min-w-4 place-items-center rounded-full bg-gold px-1 text-[10px] font-bold leading-4 text-obsidian">{notices.length > 9 ? '9+' : notices.length}</span>
+          <span className="absolute right-0.5 top-0.5 grid min-w-4 place-items-center rounded-full bg-orange-600 px-1 text-[10px] font-bold leading-4 text-blue-950">{notices.length > 9 ? '9+' : notices.length}</span>
         )}
       </button>
       <Modal open={open} title="Notifications" onClose={() => setOpen(false)}>

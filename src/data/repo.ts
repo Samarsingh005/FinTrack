@@ -18,6 +18,8 @@ export interface RepoOptions {
   newId?: () => string;
   /** Called after any write, so a sync can be scheduled. */
   onChange?: () => void;
+  /** Mark everything created here as Demo Data. */
+  demo?: boolean;
 }
 
 /** A patch value of `undefined` clears an optional field; omitted keys are left alone. */
@@ -61,6 +63,7 @@ export class Repo {
     const at = this.now();
     const tx = pruneEmpty({
       ...input,
+      ...(this.options.demo ? { demo: true } : {}),
       id: input.id ?? this.newId(),
       amount: input.amount ?? null,
       date: input.date ?? localDateOf(at, this.options.timezone),
@@ -130,7 +133,7 @@ export class Repo {
   async purgeExpired(): Promise<number> {
     const cutoff = this.now() - RETENTION_DAYS * DAY_MS;
     let purged = 0;
-    const purgeable: Collection[] = ['transactions', 'budgets', 'liabilities', 'investments', 'valuations', 'planner', 'recurring', 'dayflags', 'notices'];
+    const purgeable: Collection[] = ['transactions', 'budgets', 'liabilities', 'investments', 'ipos', 'valuations', 'planner', 'recurring', 'dayflags', 'notices'];
     const tables = purgeable.map((c) => this.db.table(c));
     await this.db.transaction('rw', [...tables, this.db.outbox], async () => {
       for (const collection of purgeable) {
@@ -174,7 +177,7 @@ export class Repo {
   /** Create a new record in any synced collection (budgets, planner items, holdings, and so on). */
   async createRecord<T extends Base>(collection: OtherCollection, data: Omit<T, 'id' | 'createdAt' | 'updatedAt' | 'deletedAt'> & { id?: string }): Promise<T> {
     const at = this.now();
-    const record = pruneEmpty({ ...data, id: data.id ?? this.newId(), createdAt: at, updatedAt: at, deletedAt: null }) as unknown as T;
+    const record = pruneEmpty({ ...data, ...(this.options.demo ? { demo: true } : {}), id: data.id ?? this.newId(), createdAt: at, updatedAt: at, deletedAt: null }) as unknown as T;
     const table = this.db.table(collection);
     await this.db.transaction('rw', table, this.db.outbox, async () => {
       await table.add(record);
@@ -249,10 +252,10 @@ export class Repo {
 
   // ---- categories & settings ----------------------------------------------------------------
 
-  async addCategory(input: Pick<Category, 'name' | 'kind' | 'color' | 'icon'>): Promise<Category> {
+  async addCategory(input: Pick<Category, 'name' | 'kind' | 'color' | 'icon'> & { subs?: string[]; id?: string; sort?: number }): Promise<Category> {
     const at = this.now();
-    const sort = (await this.db.categories.where('kind').equals(input.kind).count()) + 1;
-    const category: Category = { ...input, id: this.newId(), sort, createdAt: at, updatedAt: at };
+    const sort = input.sort ?? (await this.db.categories.where('kind').equals(input.kind).count()) + 1;
+    const category: Category = { ...input, ...(this.options.demo ? { demo: true } : {}), id: input.id ?? this.newId(), sort, createdAt: at, updatedAt: at };
     await this.db.transaction('rw', this.db.categories, this.db.outbox, async () => {
       await this.db.categories.add(category);
       await this.enqueue('categories', category.id);
@@ -261,7 +264,7 @@ export class Repo {
     return category;
   }
 
-  async updateCategory(id: string, patch: Partial<Pick<Category, 'name' | 'color' | 'icon' | 'disabled' | 'sort'>>): Promise<void> {
+  async updateCategory(id: string, patch: Partial<Pick<Category, 'name' | 'color' | 'icon' | 'disabled' | 'sort' | 'subs'>>): Promise<void> {
     await this.db.transaction('rw', this.db.categories, this.db.outbox, async () => {
       const before = await this.db.categories.get(id);
       if (!before) return;

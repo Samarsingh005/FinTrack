@@ -126,10 +126,10 @@ describe('reports', () => {
   });
   it('report tables leave out ids, pictures and notes unless asked', () => {
     const t = buildReportTable(txs, cats, DEFAULT_REPORT_COLUMNS, ledger, '2026-11-01', '2026-12-31');
-    expect(t.headers).toEqual(['Date', 'Type', 'Title', 'Category', 'Amount (INR)', 'Payment method']);
+    expect(t.headers).toEqual(['Date', 'Type', 'Title', 'Category', 'Subcategory', 'Item bought', 'Amount (INR)', 'Payment method']);
     expect(JSON.stringify(t.rows)).not.toMatch(/private|img|"t\d+"/);
     expect(t.totals).toMatchObject({ income: rupees(60000), spent: rupees(6000), count: 4 });
-    expect(t.rows[1][4]).toBe(2000);
+    expect(t.rows[1][6]).toBe(2000);
   });
   it('net worth history uses the latest price known at each month end', () => {
     const rows = [

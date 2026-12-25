@@ -1,6 +1,8 @@
 import { lazy, Suspense, useMemo, useState, type ReactNode } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { monthKeyOf, monthLabel, monthStart } from '../domain/dates';
+import { ArrowUpRight, Plus, Rocket } from 'lucide-react';
+import { dateLabel, monthKeyOf, monthLabel, monthStart } from '../domain/dates';
+import { totalBlocked, viewIpo } from '../domain/ipo';
 import { investmentsPoolValue, summarizePortfolio } from '../domain/investments';
 import { netWorth, summarizePeriod } from '../domain/ledger';
 import { formatINR, type Paise } from '../domain/money';
@@ -71,6 +73,14 @@ export function HomePage() {
   const previous = books.settings
     ? previousSavingsAt(books.visible, month, { trackingStart: books.settings.trackingStart, openingPreviousSavings: books.settings.openingPreviousSavings })
     : 0;
+  const blocked = totalBlocked(books.ipos);
+  const reminders: { key: string; title: string; detail: string; to: string; icon: ReactNode }[] = [];
+  for (const ipo of books.ipos) {
+    const v = viewIpo(ipo, { txs: books.visible, today });
+    if (v.prompt === 'allotment') reminders.push({ key: `a${ipo.id}`, title: `Did you receive the ${ipo.company} allotment?`, detail: 'Tell the app so the money is tracked correctly.', to: '/ipo', icon: <Rocket size={15} /> });
+    else if (v.prompt === 'sell') reminders.push({ key: `s${ipo.id}`, title: `Time to sell ${ipo.company}?`, detail: `Planned for ${ipo.sellOn ? dateLabel(ipo.sellOn) : 'today'}.`, to: '/ipo', icon: <Rocket size={15} /> });
+    else if (v.stage === 'refund_pending') reminders.push({ key: `r${ipo.id}`, title: `Has the ${ipo.company} refund arrived?`, detail: 'The money stays blocked until you confirm.', to: '/ipo', icon: <Rocket size={15} /> });
+  }
   const recent = [...books.visible].sort((a, b) => `${b.date}${b.time}`.localeCompare(`${a.date}${a.time}`)).slice(0, 10);
   const hasEntries = books.visible.some((t) => t.type !== 'opening');
 
@@ -86,17 +96,55 @@ export function HomePage() {
 
   return (
     <div className="space-y-10">
-      <section aria-labelledby="nw">
-        <h1 id="nw" className="text-sm text-mute">
-          Net worth
-        </h1>
-        <p className="money mt-2 text-[2.9rem] font-medium leading-none tracking-tight sm:text-6xl md:text-7xl">{formatINR(worth.netWorth)}</p>
-        <dl className="mt-6 flex flex-wrap gap-x-10 gap-y-4">
-          <Stat label="Assets" value={worth.totalAssets} tone="#35C98A" />
-          <Stat label="Owed" value={worth.totalLiabilities} tone="#D9A25E" />
-          {portfolio.open.length > 0 && <Stat label="Unrealised on investments" value={`${portfolio.unrealised >= 0 ? '+' : ''}${formatINR(portfolio.unrealised)}`} tone={portfolio.unrealised < 0 ? '#E16B72' : '#D6B56D'} hint="Not counted as income" />}
-        </dl>
+      <section aria-labelledby="salary" className="on-blue relative overflow-hidden rounded-3xl p-5 text-white shadow-lift md:p-7" style={{ backgroundImage: 'linear-gradient(135deg, #1272B8 0%, #0B3D70 60%, #082B52 100%)' }}>
+        <span aria-hidden className="pointer-events-none absolute -right-12 -top-16 h-52 w-52 rounded-full bg-green-400/25 blur-3xl" />
+        <div className="relative">
+          <div className="flex flex-wrap items-baseline justify-between gap-2">
+            <h1 id="salary" className="text-sm font-medium text-blue-100">Salary left for {monthLabel(month, false)}</h1>
+            <p className="text-xs text-blue-100/90">Previous savings <span className="money ml-1 font-semibold text-white">{formatINR(previous)}</span></p>
+          </div>
+          <p className={`money mt-2 text-[2.9rem] font-semibold leading-none tracking-tight sm:text-6xl ${overspent ? 'text-orange-400' : 'text-white'}`}>{overspent ? '−' : ''}{formatINR(Math.abs(salary.remaining))}</p>
+          {received === 0 && salary.spent + salary.invested === 0 ? (
+            <p className="mt-4 text-sm text-blue-100">No salary recorded for {monthLabel(month, false)} yet. <Link to="/income" className="font-semibold text-white underline underline-offset-4">Add it from Income</Link>.</p>
+          ) : (
+            <>
+              <div className="mt-5 flex h-3 overflow-hidden rounded-full bg-white/15" role="img" aria-label={`Of ${formatINR(received)} salary: ${formatINR(salary.spent)} spent, ${formatINR(salary.invested)} invested, ${formatINR(salary.remaining)} left`}>
+                <span style={{ width: pct(salary.spent) }} className="bg-orange-600" />
+                <span style={{ width: pct(salary.invested) }} className="bg-blue-400" />
+                <span style={{ width: pct(Math.max(salary.remaining, 0)) }} className={overspent ? 'bg-red-400' : 'bg-green-400'} />
+              </div>
+              <dl className="mt-5 grid grid-cols-3 gap-4">
+                <div><dt className="text-xs text-blue-100">Monthly salary</dt><dd className="money mt-1 text-lg font-semibold">{formatINR(received)}</dd></div>
+                <div><dt className="text-xs text-blue-100">Spent from salary</dt><dd className="money mt-1 text-lg font-semibold text-orange-400">{formatINR(salary.spent)}</dd></div>
+                <div><dt className="text-xs text-blue-100">{overspent ? 'Over by' : 'Remaining'}</dt><dd className="money mt-1 text-lg font-semibold text-green-400">{formatINR(Math.abs(salary.remaining))}</dd></div>
+              </dl>
+            </>
+          )}
+          {(salary.invested > 0 || blocked > 0) && (
+            <ul className="mt-4 flex flex-wrap gap-2 text-xs">
+              {salary.invested > 0 && <li className="rounded-full bg-white/15 px-3 py-1">Invested from salary <span className="money font-semibold">{formatINR(salary.invested)}</span></li>}
+              {blocked > 0 && <li className="rounded-full bg-orange-600 px-3 py-1 font-medium text-blue-950">Blocked for IPOs <span className="money font-semibold">{formatINR(blocked)}</span></li>}
+            </ul>
+          )}
+        </div>
       </section>
+
+      <section aria-label="Quick actions" className="grid grid-cols-3 gap-3">
+        <button type="button" className="btn-primary justify-center" onClick={() => openForm({ type: 'expense' })}><Plus size={16} aria-hidden /> Add expense</button>
+        <button type="button" className="btn-blue justify-center" onClick={() => openForm({ type: 'income' })}><ArrowUpRight size={16} aria-hidden /> Add income</button>
+        <Link to="/ipo" className="btn-blue justify-center"><Rocket size={16} aria-hidden /> IPOs</Link>
+      </section>
+
+      {reminders.length > 0 && (
+        <section aria-label="Coming up" className="grid gap-3 sm:grid-cols-2">
+          {reminders.map((r) => (
+            <Link key={r.key} to={r.to} className="panel flex items-start gap-3 border-orange-400/60 p-4 hover:border-orange-600">
+              <span className="mt-0.5 grid size-8 shrink-0 place-items-center rounded-full bg-orange-100 text-orange-700" aria-hidden>{r.icon}</span>
+              <span className="min-w-0"><span className="block text-sm font-semibold">{r.title}</span><span className="block text-xs text-mute">{r.detail}</span></span>
+            </Link>
+          ))}
+        </section>
+      )}
 
       <ReflectionPrompts />
 
@@ -106,49 +154,10 @@ export function HomePage() {
         </EmptyState>
       )}
 
-      <section aria-labelledby="salary" className="panel p-5 md:p-6">
-        <div className="flex flex-wrap items-baseline justify-between gap-2">
-          <h2 id="salary" className="font-display text-xl">
-            Salary for {monthLabel(month, false)}
-          </h2>
-          <p className="text-sm text-mute">
-            Previous savings <span className="money ml-1 text-ink">{formatINR(previous)}</span>
-          </p>
-        </div>
-
-        {received === 0 && salary.spent + salary.invested === 0 ? (
-          <p className="mt-4 text-sm text-mute">
-            No salary recorded for {monthLabel(month, false)} yet.{' '}
-            <Link to="/income" className="text-gold underline-offset-4 hover:underline">
-              Add it from Income
-            </Link>
-            .
-          </p>
-        ) : (
-          <>
-            <div
-              className="mt-5 flex h-4 overflow-hidden rounded-full bg-obsidian/70 ring-1 ring-hairline"
-              role="img"
-              aria-label={`Of ${formatINR(received)} received: ${formatINR(salary.spent)} spent, ${formatINR(salary.invested)} invested, ${formatINR(salary.remaining)} remaining`}
-            >
-              <span style={{ width: pct(salary.spent) }} className="bg-ink/70" />
-              <span style={{ width: pct(salary.invested) }} className="bg-gold" />
-              <span style={{ width: pct(Math.max(salary.remaining, 0)) }} className={overspent ? 'bg-ruby' : 'bg-emerald'} />
-            </div>
-            <dl className="mt-5 grid grid-cols-2 gap-x-6 gap-y-4 sm:grid-cols-4">
-              <Stat label="Received" value={received} />
-              <Stat label="Spent" value={salary.spent} />
-              <Stat label="Invested" value={salary.invested} tone="#D6B56D" />
-              <Stat label={overspent ? 'Over by' : 'Left'} value={Math.abs(salary.remaining)} tone={overspent ? '#E16B72' : '#35C98A'} />
-            </dl>
-          </>
-        )}
-      </section>
-
       <section aria-labelledby="where" className="space-y-5">
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div>
-            <h2 id="where" className="font-display text-2xl">
+            <h2 id="where" className="text-xl font-semibold tracking-tight">
               Where it went
             </h2>
             <p className="mt-1 text-sm text-mute">{period.label}</p>
@@ -172,10 +181,10 @@ export function HomePage() {
         )}
 
         <dl className="panel grid grid-cols-2 gap-x-6 gap-y-5 p-5 sm:grid-cols-4 md:p-6">
-          <Stat label="Money in" value={summary.income} tone="#35C98A" />
+          <Stat label="Money in" value={summary.income} tone="#10A875" />
           <Stat label="Spending" value={summary.consumption} />
-          <Stat label="Invested" value={summary.investmentContributions} tone="#D6B56D" />
-          <Stat label="Net cash flow" value={summary.netCashFlow} tone={summary.netCashFlow < 0 ? '#E16B72' : '#35C98A'} hint="Income minus spending" />
+          <Stat label="Invested" value={summary.investmentContributions} tone="#1272B8" />
+          <Stat label="Net cash flow" value={summary.netCashFlow} tone={summary.netCashFlow < 0 ? '#D94B4B' : '#10A875'} hint="Income minus spending" />
         </dl>
 
         <div className="grid gap-6 lg:grid-cols-2">
@@ -240,7 +249,7 @@ export function HomePage() {
             <ul className="space-y-2.5 text-sm">
               {computed.insights.map((i) => (
                 <li key={i.id} className="flex gap-3">
-                  <span className="mt-2 size-1.5 shrink-0 rounded-full bg-gold" aria-hidden />
+                  <span className="mt-2 size-1.5 shrink-0 rounded-full bg-brand" aria-hidden />
                   <span>{i.text}</span>
                 </li>
               ))}
@@ -252,9 +261,10 @@ export function HomePage() {
       <NoSpendCard />
 
       <section aria-labelledby="pools" className="panel p-5 md:p-6">
-        <h2 id="pools" className="font-display text-xl">
-          Where your money sits
-        </h2>
+        <div className="flex flex-wrap items-baseline justify-between gap-2">
+          <h2 id="pools" className="text-lg font-semibold tracking-tight">Where your money sits</h2>
+          <p className="text-sm text-mute">Net worth <span className="money ml-1 text-base font-semibold text-ink">{formatINR(worth.netWorth)}</span></p>
+        </div>
         <ul className="mt-3 divide-y divide-hairline">
           {POOLS.map((p) => (
             <li key={p.id} className="flex items-center justify-between py-3">
@@ -266,22 +276,32 @@ export function HomePage() {
               <span className="money text-lg">{formatINR(worth.pools[p.id])}</span>
             </li>
           ))}
+          {worth.totalLiabilities !== 0 && (
+            <li className="flex items-center justify-between py-3">
+              <Link to="/debts" className="flex items-center gap-3 text-sm hover:underline">
+                <span className="size-2 rounded-full" style={{ background: '#C95A13' }} aria-hidden />
+                Owed
+                <span className="text-xs text-mute">see Debts</span>
+              </Link>
+              <span className="money text-lg" style={{ color: '#C95A13' }}>−{formatINR(worth.totalLiabilities)}</span>
+            </li>
+          )}
         </ul>
       </section>
 
       <section aria-labelledby="recent">
         <div className="mb-3 flex items-baseline justify-between">
-          <h2 id="recent" className="font-display text-xl">
+          <h2 id="recent" className="text-lg font-semibold tracking-tight">
             Recent activity
           </h2>
-          <Link to="/activity" className="text-sm text-gold underline-offset-4 hover:underline">
+          <Link to="/activity" className="text-sm text-brand underline-offset-4 hover:underline">
             See all activity
           </Link>
         </div>
         {recent.length === 0 ? (
           <p className="panel p-5 text-sm text-mute">Nothing here yet. Add an expense or your salary to get started.</p>
         ) : (
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 2xl:grid-cols-5">
+          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
             {recent.map((tx) => (
               <TxCard key={tx.id} tx={tx} category={tx.categoryId ? books.categoryById.get(tx.categoryId) : undefined} />
             ))}

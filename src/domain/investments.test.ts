@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { tx, rupees } from '../test/builders';
-import { allotIpo, formatScaled, investmentsPoolValue, mulDivRound, parseScaled, priceFor, releaseIpo, replayHolding, reservedAmount, resolveInvestmentTxs, summarizePortfolio, unitsFor, valueOf } from './investments';
+import { formatScaled, investmentsPoolValue, mulDivRound, parseScaled, priceFor, replayHolding, resolveInvestmentTxs, summarizePortfolio, unitsFor, valueOf } from './investments';
 import { buildLedger, postingsFor, isBalanced, netWorth } from './ledger';
 import type { Investment, Valuation } from './types';
 
@@ -61,7 +61,7 @@ describe('weighted-average cost', () => {
     expect(holding.oversold).toBe(true);
     expect(holding.units).toBe(0);
   });
-  it('reserved IPO bids and deleted trades are not trades', () => {
+  it('reserved entries and deleted trades are not trades', () => {
     const txs = [buy('a', 2, 200), tx({ type: 'investment_contribution', investmentId: 'a', status: 'reserved', units: 10_000 }, 100), { ...buy('a', 1, 100), deletedAt: 5 }];
     expect(replayHolding('a', txs).holding.units).toBe(2 * 10_000);
   });
@@ -104,29 +104,5 @@ describe('portfolio and net worth', () => {
     const value = investmentsPoolValue(ledger, investments, resolved, vals);
     expect(value).toBe(rupees(1300));
     expect(netWorth(ledger, { investmentsValue: value }).netWorth).toBe(rupees(5000 + 300));
-  });
-});
-
-describe('IPO', () => {
-  const ipo = inv('ipo', { kind: 'ipo', ipo: { appliedAmount: rupees(15000), appliedDate: '2026-11-20', status: 'applied' } });
-  const app = tx({ type: 'investment_contribution', investmentId: 'ipo', status: 'reserved', pool: 'bank', detail: { appliedAmount: rupees(15000) } }, 15000);
-  it('reserved money is tracked but not counted', () => {
-    expect(reservedAmount([app])).toBe(rupees(15000));
-    expect(postingsFor(app)).toBeNull();
-  });
-  it('allotment turns the bid into an investment of the allotted size', () => {
-    const s = allotIpo(app, ipo, 60 * 10_000, 240 * 10_000);
-    const after = { ...app, ...s.tx };
-    expect(after.amount).toBe(rupees(14400));
-    expect(after.status).toBe('posted');
-    expect(postingsFor(after)).not.toBeNull();
-    expect(reservedAmount([after])).toBe(0);
-    expect(s.investment.ipo?.status).toBe('allotted');
-  });
-  it('no allotment releases the money', () => {
-    const s = releaseIpo(app, ipo);
-    expect(s.tx.status).toBe('cancelled');
-    expect(postingsFor({ ...app, ...s.tx } as typeof app)).toBeNull();
-    expect(s.investment.ipo?.status).toBe('not_allotted');
   });
 });

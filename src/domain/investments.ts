@@ -249,44 +249,6 @@ export function investmentsPoolValue(ledger: Posted[], investments: Investment[]
   return pool + portfolio.unrealised;
 }
 
-// ---- IPO ----------------------------------------------------------------------------------------
-
-/** Money held back by IPO applications that haven't been settled yet. */
-export function reservedAmount(txs: Iterable<Transaction>): Paise {
-  let total = 0;
-  for (const t of txs) {
-    if (t.deletedAt || t.status !== 'reserved' || typeof t.amount !== 'number') continue;
-    total += t.amount;
-  }
-  return total;
-}
-
-export interface IpoSettlement {
-  tx: Partial<Transaction>;
-  investment: Partial<Investment>;
-}
-
-/** Allotted: the reserved money becomes an investment at the allotted size; the rest is released. */
-export function allotIpo(application: Transaction, investment: Investment, allottedUnits: number, allotPrice: number): IpoSettlement {
-  const applied = application.detail?.appliedAmount ?? application.amount ?? 0;
-  const cost = valueOf(allottedUnits, allotPrice);
-  return {
-    tx: { status: 'posted', amount: cost, units: allottedUnits, detail: { ...application.detail, appliedAmount: applied } },
-    investment: { ipo: { ...(investment.ipo as NonNullable<Investment['ipo']>), status: 'allotted', allottedUnits, allotPrice } },
-  };
-}
-
-/** Not allotted: the reserved money is simply released back. */
-export function releaseIpo(application: Transaction, investment: Investment): IpoSettlement {
-  void application;
-  return {
-    tx: { status: 'cancelled' },
-    investment: { ipo: { ...(investment.ipo as NonNullable<Investment['ipo']>), status: 'not_allotted' }, closed: true },
-  };
-}
-
-export const ipoGainOnListing = (units: number, allotPrice: number, listingPrice: number): Paise => valueOf(units, listingPrice) - valueOf(units, allotPrice);
-
 /** The most recent purchase date of a holding, used to offer a sensible default date. */
 export const lastTradeDay = (txs: Transaction[], investmentId: string): string | null => {
   const t = tradesOf(txs, investmentId);

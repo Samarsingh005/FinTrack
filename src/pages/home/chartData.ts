@@ -3,7 +3,7 @@ import { topCategories, type MonthPoint } from '../../domain/reports';
 import type { Paise } from '../../domain/money';
 
 export const OTHER_ID = '__other';
-export const OTHER_COLOR = '#4A525D';
+export const OTHER_COLOR = '#8A9AB0';
 
 export interface Slice {
   id: string;

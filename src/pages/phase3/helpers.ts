@@ -3,12 +3,12 @@ import type { Liability, Transaction, TxType } from '../../domain/types';
 
 /** Bar colour for a budget: calm until 90%, a warning colour from 90%, red once the limit is reached. */
 export function budgetColor(percent: number): string {
-  if (percent >= 100) return '#E16B72';
-  if (percent >= 90) return '#D9A25E';
-  return '#35C98A';
+  if (percent >= 100) return '#D94B4B';
+  if (percent >= 90) return '#F07820';
+  return '#10A875';
 }
 
-/** Bank money still free to spend while IPO applications hold some of it (can go negative if over-reserved). */
+/** Bank money still free to spend while IPO applications block some of it (can go negative if over-blocked). */
 export const availableAfterReserved = (balance: Paise, reserved: Paise): Paise => balance - reserved;
 
 /** What the adjustment would be if the person's actual balance replaces the tracked one. */

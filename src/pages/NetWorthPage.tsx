@@ -32,20 +32,20 @@ export function NetWorthPage() {
   if (books.loading) return <div className="h-64" aria-busy="true" />;
   if (books.visible.length === 0) return <EmptyState>Add your opening balances and a few entries to see your net worth.</EmptyState>;
 
-  const owing = Object.entries(worth.liabilities).filter(([, v]) => v !== 0);
   const first = series[0];
   const last = series[series.length - 1];
+  const owing = Object.entries(worth.liabilities).filter(([, v]) => v !== 0);
 
   return (
     <div className="space-y-8">
-      <PageHeader title="Net worth" subtitle="Everything you hold minus everything you owe." />
+      <PageHeader title="Net worth" subtitle="Everything you hold across your pools, at your latest prices, minus what you owe." />
       <section aria-labelledby="nw">
         <h2 id="nw" className="sr-only">Net worth now</h2>
         <p className="money text-5xl leading-none tracking-tight sm:text-6xl">{formatINR(worth.netWorth)}</p>
         <dl className="mt-6 flex flex-wrap gap-x-10 gap-y-4">
-          <Stat label="Assets" value={worth.totalAssets} tone="#35C98A" />
-          <Stat label="Owed" value={worth.totalLiabilities} tone="#D9A25E" />
-          {portfolio.open.length > 0 && <Stat label="Unrealised gain in investments" value={portfolio.unrealised} tone={portfolio.unrealised < 0 ? '#E16B72' : '#D6B56D'} hint="Included here, never counted as income" />}
+          <Stat label="Held" value={worth.totalAssets} tone="#1272B8" />
+          <Stat label="Owed" value={worth.totalLiabilities} tone="#C95A13" />
+          {portfolio.open.length > 0 && <Stat label="Unrealised gain in investments" value={portfolio.unrealised} tone={portfolio.unrealised < 0 ? '#D94B4B' : '#1272B8'} hint="Included here, never counted as income" />}
         </dl>
       </section>
 
@@ -57,15 +57,15 @@ export function NetWorthPage() {
             <div className="h-64" role="img" aria-label={`Net worth went from ${formatINR(first.netWorth)} at the end of ${monthLabel(first.month)} to ${formatINR(last.netWorth)} in ${monthLabel(last.month)}.`}>
               <ResponsiveContainer width="100%" height="100%">
                 <LineChart data={series} margin={{ top: 8, right: 12, bottom: 0, left: 0 }}>
-                  <CartesianGrid stroke="rgba(244,241,234,0.06)" vertical={false} />
-                  <XAxis dataKey="label" stroke="#9AA3AE" tickLine={false} axisLine={false} fontSize={12} />
-                  <YAxis stroke="#9AA3AE" tickLine={false} axisLine={false} fontSize={12} width={56} tickFormatter={(v: number) => compactINR(v * 100)} />
+                  <CartesianGrid stroke="rgba(15,39,66,0.1)" vertical={false} />
+                  <XAxis dataKey="label" stroke="#5D6F86" tickLine={false} axisLine={false} fontSize={12} />
+                  <YAxis stroke="#5D6F86" tickLine={false} axisLine={false} fontSize={12} width={56} tickFormatter={(v: number) => compactINR(v * 100)} />
                   <Tooltip
-                    contentStyle={{ background: '#202630', border: '1px solid rgba(244,241,234,0.1)', borderRadius: 12 }}
-                    labelStyle={{ color: '#9AA3AE' }}
+                    contentStyle={{ background: '#FFFFFF', border: '1px solid rgba(15,39,66,0.1)', borderRadius: 12 }}
+                    labelStyle={{ color: '#5D6F86' }}
                     formatter={(v) => [formatINR(Math.round(Number(v) * 100)), 'Net worth']}
                   />
-                  <Line type="monotone" dataKey="net" stroke="#D6B56D" strokeWidth={2.5} dot={{ r: 3, fill: '#D6B56D' }} activeDot={{ r: 5 }} />
+                  <Line type="monotone" dataKey="net" stroke="#1272B8" strokeWidth={2.5} dot={{ r: 3, fill: '#1272B8' }} activeDot={{ r: 5 }} />
                 </LineChart>
               </ResponsiveContainer>
             </div>
@@ -77,7 +77,7 @@ export function NetWorthPage() {
         )}
       </Panel>
 
-      <div className="grid gap-6 lg:grid-cols-2">
+      <div className="grid gap-6">
         <Panel title="What you hold">
           <ul className="divide-y divide-hairline">
             {POOLS.map((p) => (
@@ -88,20 +88,20 @@ export function NetWorthPage() {
             ))}
           </ul>
         </Panel>
-        <Panel title="What you owe">
-          {owing.length === 0 ? <p className="text-sm text-mute">You don’t owe anything right now.</p> : (
+        {owing.length > 0 && (
+          <Panel title="What you owe">
             <ul className="divide-y divide-hairline">
               {owing.map(([id, v]) => (
                 <li key={id} className="flex items-center justify-between py-3">
                   <span className="text-sm">{books.liabilityById.get(id)?.name ?? id}</span>
-                  <span className="money text-lg text-amber">{formatINR(v)}</span>
+                  <span className="money text-lg" style={{ color: '#C95A13' }}>{formatINR(v)}</span>
                 </li>
               ))}
             </ul>
-          )}
-        </Panel>
+          </Panel>
+        )}
       </div>
-      <p className="text-xs text-mute">Net worth is the total of your pools (investments at your latest prices) minus what you owe. It is only as accurate as the entries; it isn’t read from a bank. Gains in value are shown here but are never counted as income.</p>
+      <p className="text-xs text-mute">Net worth is the total of your pools (investments at your latest prices) minus your debts. It is only as accurate as the entries; it isn’t read from a bank. Gains in value are shown here but are never counted as income.</p>
     </div>
   );
 }

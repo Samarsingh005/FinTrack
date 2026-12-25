@@ -88,9 +88,9 @@ export function BudgetsPage() {
           <Panel>
             <dl className="grid grid-cols-2 gap-x-6 gap-y-5 sm:grid-cols-4">
               <Stat label={progress.total !== null ? 'Overall budget' : 'Allocated to categories'} value={limit ?? 0} />
-              <Stat label="Spent this month" value={progress.spentTotal} tone={progress.overTotal ? '#E16B72' : undefined} />
-              <Stat label={limit !== null && limit - progress.spentTotal < 0 ? 'Over by' : 'Left'} value={limit === null ? 0 : Math.abs(limit - progress.spentTotal)} tone={limit !== null && limit - progress.spentTotal < 0 ? '#E16B72' : '#35C98A'} />
-              {progress.unallocated !== null ? <Stat label="Not given to a category" value={progress.unallocated} hint={progress.unallocated < 0 ? 'Categories add up to more than the overall figure' : undefined} tone={progress.unallocated < 0 ? '#D9A25E' : undefined} /> : <Stat label="Overall figure" value="Not set" />}
+              <Stat label="Spent this month" value={progress.spentTotal} tone={progress.overTotal ? '#D94B4B' : undefined} />
+              <Stat label={limit !== null && limit - progress.spentTotal < 0 ? 'Over by' : 'Left'} value={limit === null ? 0 : Math.abs(limit - progress.spentTotal)} tone={limit !== null && limit - progress.spentTotal < 0 ? '#D94B4B' : '#10A875'} />
+              {progress.unallocated !== null ? <Stat label="Not given to a category" value={progress.unallocated} hint={progress.unallocated < 0 ? 'Categories add up to more than the overall figure' : undefined} tone={progress.unallocated < 0 ? '#F07820' : undefined} /> : <Stat label="Overall figure" value="Not set" />}
             </dl>
             {progress.percent !== null && <Bar percent={progress.percent} label="Overall" className="mt-5" />}
           </Panel>
@@ -104,10 +104,10 @@ export function BudgetsPage() {
                 {progress.rows.map((r) => (
                   <li key={r.categoryId} className="panel p-4">
                     <div className="flex flex-wrap items-baseline justify-between gap-2">
-                      <Link to={link(r.categoryId)} className="font-semibold underline-offset-4 hover:text-gold hover:underline">{name(r.categoryId)}</Link>
+                      <Link to={link(r.categoryId)} className="font-semibold underline-offset-4 hover:text-brand hover:underline">{name(r.categoryId)}</Link>
                       <p className="text-sm text-mute">
                         <span className="money text-ink">{formatINR(r.spent)}</span> of <span className="money">{formatINR(r.allocated)}</span>
-                        <span className="ml-3" style={{ color: r.over ? '#E16B72' : '#35C98A' }}>{r.over ? `${formatINR(-r.remaining)} over` : `${formatINR(r.remaining)} left`}</span>
+                        <span className="ml-3" style={{ color: r.over ? '#D94B4B' : '#10A875' }}>{r.over ? `${formatINR(-r.remaining)} over` : `${formatINR(r.remaining)} left`}</span>
                       </p>
                     </div>
                     <Bar percent={r.percent} label={name(r.categoryId)} className="mt-3" />
@@ -123,7 +123,7 @@ export function BudgetsPage() {
               <ul className="divide-y divide-hairline text-sm">
                 {unbudgeted.map(([id, v]) => (
                   <li key={id} className="flex items-center justify-between py-2.5">
-                    <Link to={link(id)} className="underline-offset-4 hover:text-gold hover:underline">{name(id)}</Link>
+                    <Link to={link(id)} className="underline-offset-4 hover:text-brand hover:underline">{name(id)}</Link>
                     <span className="money">{formatINR(v)}</span>
                   </li>
                 ))}
@@ -212,7 +212,7 @@ function BudgetForm({ month, initialTotal, initial, onClose }: { month: string; 
       </fieldset>
       <p className="rounded-xl bg-elevated px-4 py-3 text-sm" aria-live="polite">
         Categories add up to <span className="money">{formatINR(allocated)}</span>
-        {total ? <>, which leaves <span className="money" style={{ color: total - allocated < 0 ? '#D9A25E' : undefined }}>{formatINR(total - allocated)}</span> of the overall budget unallocated.</> : '.'}
+        {total ? <>, which leaves <span className="money" style={{ color: total - allocated < 0 ? '#F07820' : undefined }}>{formatINR(total - allocated)}</span> of the overall budget unallocated.</> : '.'}
       </p>
       {error && <p role="alert" className="text-sm text-ruby">{error}</p>}
       <div className="flex justify-end gap-2">

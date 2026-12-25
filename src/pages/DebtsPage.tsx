@@ -41,7 +41,7 @@ export function DebtsPage() {
         subtitle={
           <>
             What you owe. Credit-card purchases add to the card’s balance and paying the bill brings it down.
-            <p className="money mt-1 text-4xl" style={{ color: totalOwed > 0 ? '#D9A25E' : '#35C98A' }}>{formatINR(totalOwed)}</p>
+            <p className="money mt-1 text-4xl text-white">{formatINR(totalOwed)}</p>
           </>
         }
         actions={
@@ -69,7 +69,7 @@ export function DebtsPage() {
                     </h2>
                     <p className="mt-1 text-xs text-mute">{kindName(l.kind)}{l.note ? ` · ${l.note}` : ''}</p>
                   </div>
-                  <p className="money text-3xl" style={{ color: owed > 0 ? '#D9A25E' : '#35C98A' }}>{formatINR(owed)}</p>
+                  <p className="money text-3xl" style={{ color: owed > 0 ? '#C95A13' : '#10A875' }}>{formatINR(owed)}</p>
                 </div>
                 <div className="mt-4 flex flex-wrap gap-2">
                   <button type="button" className="btn-primary" onClick={() => act('liability_repay', l.id)}>Repay</button>
@@ -104,7 +104,7 @@ export function DebtsPage() {
                 <span>{l.name} <span className="text-mute">· {kindName(l.kind)}</span></span>
                 <span className="flex items-center gap-4">
                   <span className="money">{formatINR(owed)}</span>
-                  <button type="button" className="text-gold underline-offset-4 hover:underline" onClick={() => void setClosed(l, false)}>Reopen</button>
+                  <button type="button" className="text-brand underline-offset-4 hover:underline" onClick={() => void setClosed(l, false)}>Reopen</button>
                 </span>
               </li>
             ))}

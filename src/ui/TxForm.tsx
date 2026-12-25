@@ -1,5 +1,5 @@
 import { ChevronDown, ImagePlus, Plus, Trash2 } from 'lucide-react';
-import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
+import { useEffect, useMemo, useRef, useState, type Dispatch, type FormEvent, type SetStateAction } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { SALARY_CATEGORY_ID } from '../domain/categories';
 import { addMonths, deviceTimeZone, localDateOf, localTimeOf, monthKeyOf, monthLabel } from '../domain/dates';
@@ -29,15 +29,24 @@ const TITLES: Record<TxType, string> = {
   expense: 'Expense',
   income: 'Income',
   transfer: 'Transfer',
-  liability_create: 'Borrowed money',
-  liability_repay: 'Debt repayment',
   adjustment: 'Balance adjustment',
   refund: 'Refund',
+  liability_create: 'Borrowed money',
+  liability_repay: 'Debt repayment',
   opening: 'Opening balance',
   investment_contribution: 'Investment purchase',
   investment_redemption: 'Investment sale',
   investment_return: 'Investment return',
 };
+
+interface SplitLine {
+  categoryId: string;
+  subcategory: string;
+  title: string;
+  text: string;
+}
+
+const lineAmount = (l: SplitLine): Paise | null => parseRupees(l.text);
 
 interface FormState {
   type: TxType;
@@ -52,15 +61,17 @@ interface FormState {
   method: PaymentMethod | '';
   pool: PoolId | '';
   toPool: PoolId | '';
-  funding: FundingSource | '';
   liabilityId: string;
+  funding: FundingSource | '';
+  subcategory: string;
+  particular: string;
   incomeSource: string;
   salaryMonth: string;
   description: string;
   notes: string;
   reflection: Reflection | '';
   splitOn: boolean;
-  splits: { categoryId: string; amount: Paise | null }[];
+  splits: SplitLine[];
   imageRef: string;
   imageUrl: string;
 }
@@ -81,15 +92,17 @@ function initial(source: Transaction | TransactionDraft | null, type: TxType, tz
     method: s?.paymentMethod ?? '',
     pool: s?.pool ?? '',
     toPool: s?.toPool ?? '',
-    funding: s?.fundingSource ?? (t === 'expense' && !s ? 'current_salary' : ''),
     liabilityId: s?.liabilityId ?? '',
+    funding: s?.fundingSource ?? (t === 'expense' && !s ? 'current_salary' : ''),
+    subcategory: s?.subcategory ?? '',
+    particular: s?.particular ?? '',
     incomeSource: s?.incomeSource ?? '',
     salaryMonth: s?.salaryMonth ?? '',
     description: s?.description ?? '',
     notes: s?.notes ?? '',
     reflection: s?.reflection ?? '',
     splitOn: Boolean(s?.splits && s.splits.length > 0),
-    splits: s?.splits?.map((x) => ({ categoryId: x.categoryId, amount: x.amount })) ?? [],
+    splits: s?.splits?.map((x) => ({ categoryId: x.categoryId, subcategory: x.subcategory ?? '', title: x.title ?? '', text: paiseToInput(x.amount) })) ?? [],
     imageRef: s?.imageRef ?? '',
     imageUrl: s?.imageUrl ?? '',
   };
@@ -123,7 +136,7 @@ function TxFormDialog({ request, onClose }: { request: ReturnType<typeof useUi.g
     if (request?.editId && editing && loadedFor.current !== editing.id) {
       loadedFor.current = editing.id;
       setForm(initial(editing, editing.type, tz));
-      setShowMore(Boolean(editing.description || editing.notes || editing.imageRef || editing.imageUrl || editing.splits?.length || editing.reflection));
+      setShowMore(Boolean(editing.description || editing.notes || editing.imageRef || editing.imageUrl || editing.reflection));
     }
   }, [request?.editId, editing, tz]);
 
@@ -150,8 +163,25 @@ function TxFormDialog({ request, onClose }: { request: ReturnType<typeof useUi.g
   const existingPhoto = useAttachmentUrl(form.imageRef || undefined);
   const photoSrc = pendingImage?.preview ?? existingPhoto ?? (form.imageUrl && !imageUrlProblem(form.imageUrl) ? form.imageUrl : null);
 
-  const splitTotal = form.splits.reduce((sum, s) => sum + (s.amount ?? 0), 0);
+  const splitTotal = form.splits.reduce((sum, s) => sum + (lineAmount(s) ?? 0), 0);
   const splitLeft = (form.amount ?? 0) - splitTotal;
+
+  // Subcategory suggestions: the ones set on the category plus anything used before.
+  const subOptions = useMemo(() => {
+    const out = new Map<string, Set<string>>();
+    const add = (cat: string | undefined, sub: string | undefined) => {
+      if (!cat || !sub?.trim()) return;
+      if (!out.has(cat)) out.set(cat, new Set());
+      (out.get(cat) as Set<string>).add(sub.trim());
+    };
+    for (const c of books.categories) for (const sub of c.subs ?? []) add(c.id, sub);
+    for (const t of books.visible) {
+      add(t.categoryId, t.subcategory);
+      for (const sp of t.splits ?? []) add(sp.categoryId, sp.subcategory);
+    }
+    return out;
+  }, [books.categories, books.visible]);
+  const merchants = useMemo(() => [...new Set(books.visible.filter((t) => t.type === 'expense' && t.title).map((t) => t.title as string))].slice(0, 200), [books.visible]);
 
   const defaultPool: PoolId = form.method === 'cash' ? 'cash' : 'bank';
   const poolValue = (form.pool || defaultPool) as PoolId;
@@ -177,7 +207,9 @@ function TxFormDialog({ request, onClose }: { request: ReturnType<typeof useUi.g
     const next: Record<string, string> = {};
     if (!form.amountOk) next.amount = 'Enter an amount like 250 or 99.50.';
     if (form.imageUrl && imageUrlProblem(form.imageUrl)) next.imageUrl = imageUrlProblem(form.imageUrl) as string;
-    if (form.splitOn && form.amount !== null && splitLeft !== 0) next.splits = splitLeft > 0 ? `${formatINR(splitLeft)} is still unassigned.` : `The categories add up to ${formatINR(-splitLeft)} more than the total.`;
+    if (form.splitOn && form.splits.some((l) => !l.categoryId)) next.splits = 'Pick a category for every line.';
+    else if (form.splitOn && form.amount !== null && splitLeft !== 0) next.splits = splitLeft > 0 ? `${formatINR(splitLeft)} is still unassigned.` : `The categories add up to ${formatINR(-splitLeft)} more than the total.`;
+    if ((type === 'liability_create' || type === 'liability_repay') && !form.liabilityId) next.liabilityId = 'Choose which debt this is for. Add one on the Debts page if it isn’t listed.';
     if (type === 'adjustment' && !form.description.trim()) next.description = 'Say why the balance is being adjusted.';
     if (Object.values(next).some(Boolean)) {
       setErrors(next);
@@ -196,7 +228,7 @@ function TxFormDialog({ request, onClose }: { request: ReturnType<typeof useUi.g
         return form.pool || undefined; // transfer, adjustment, opening
       };
       const signed = form.amount === null ? null : type === 'adjustment' ? form.amount * form.direction : form.amount;
-      const splits: CategorySplit[] | undefined = form.splitOn && form.splits.length > 0 ? form.splits.map((s) => ({ categoryId: s.categoryId, amount: s.amount ?? 0 })) : undefined;
+      const splits: CategorySplit[] | undefined = form.splitOn && form.splits.length > 0 ? form.splits.map((s) => ({ categoryId: s.categoryId, amount: lineAmount(s) ?? 0, subcategory: s.subcategory.trim() || undefined, title: s.title.trim() || undefined })) : undefined;
       const common = {
         type,
         title: form.title.trim() || undefined,
@@ -204,12 +236,14 @@ function TxFormDialog({ request, onClose }: { request: ReturnType<typeof useUi.g
         date: form.date,
         time: form.time || '00:00',
         categoryId: needsCategory && !splits ? form.categoryId || undefined : undefined,
+        subcategory: type === 'expense' && !splits ? form.subcategory.trim() || undefined : undefined,
+        particular: type === 'expense' && !splits ? form.particular.trim() || undefined : undefined,
         splits,
         paymentMethod: type === 'expense' || type === 'income' || type === 'refund' ? form.method || undefined : undefined,
         pool: poolToSave(),
         toPool: type === 'transfer' ? form.toPool || undefined : undefined,
-        fundingSource: type === 'expense' ? form.funding || undefined : undefined,
         liabilityId: debtNeeded ? form.liabilityId || (credit ? 'credit_card' : undefined) : undefined,
+        fundingSource: type === 'expense' ? form.funding || undefined : undefined,
         incomeSource: type === 'income' ? form.incomeSource.trim() || undefined : undefined,
         salaryMonth: isSalary ? form.salaryMonth || baseMonth : undefined,
         description: form.description.trim() || undefined,
@@ -247,7 +281,7 @@ function TxFormDialog({ request, onClose }: { request: ReturnType<typeof useUi.g
         <form onSubmit={submit} className="space-y-4" noValidate>
           {!editing && (
             <div className="-mx-1 overflow-x-auto px-1 pb-1">
-              <Segmented label="Type of entry" value={NEW_TYPES.some((t) => t.id === type) ? type : 'expense'} options={NEW_TYPES} onChange={(v) => setForm((f) => ({ ...f, type: v, categoryId: '', funding: v === 'expense' && !f.funding ? 'current_salary' : v === 'expense' ? f.funding : '' }))} />
+              <Segmented label="Type of entry" value={NEW_TYPES.some((t) => t.id === type) ? type : 'expense'} options={NEW_TYPES} onChange={(v) => setForm((f) => ({ ...f, type: v, categoryId: '', liabilityId: '', funding: v === 'expense' && !f.funding ? 'current_salary' : v === 'expense' ? f.funding : '' }))} />
             </div>
           )}
 
@@ -257,9 +291,10 @@ function TxFormDialog({ request, onClose }: { request: ReturnType<typeof useUi.g
 
           <MoneyField label="Amount" big autoFocus value={form.amount} error={errors.amount} onChange={(v, ok) => { setForm((f) => ({ ...f, amount: v, amountOk: ok })); setErrors((x) => ({ ...x, amount: '' })); }} />
 
-          <Field label="Title" error={errors.title}>
-            {(id) => <input id={id} className="field" autoComplete="off" placeholder={type === 'income' ? 'Salary, freelance…' : type === 'expense' ? 'Lunch, bus pass…' : 'Optional'} value={form.title} onChange={(e) => set('title', e.target.value)} />}
+          <Field label={type === 'expense' ? 'Shop or place' : 'Title'} error={errors.title}>
+            {(id) => <input id={id} className="field" autoComplete="off" list={type === 'expense' ? 'merchant-list' : undefined} placeholder={type === 'income' ? 'Salary, freelance…' : type === 'expense' ? 'Burger King, Zepto, Metro…' : 'Optional'} value={form.title} onChange={(e) => set('title', e.target.value)} />}
           </Field>
+          {type === 'expense' && <datalist id="merchant-list">{merchants.map((m) => <option key={m} value={m} />)}</datalist>}
 
           <div className="grid grid-cols-2 gap-3">
             <Field label="Date" error={errors.date}>
@@ -270,17 +305,29 @@ function TxFormDialog({ request, onClose }: { request: ReturnType<typeof useUi.g
             </Field>
           </div>
 
-          {needsCategory && !form.splitOn && (
-            <Field label="Category">
-              {(id) => (
-                <select id={id} className="field" value={form.categoryId} onChange={(e) => set('categoryId', e.target.value)}>
-                  <option value="">None</option>
-                  {categories.map((c) => (
-                    <option key={c.id} value={c.id}>{c.name}</option>
-                  ))}
-                </select>
-              )}
-            </Field>
+          {type === 'expense' ? (
+            <ItemsEditor
+              form={form}
+              setForm={setForm}
+              categories={categories}
+              subOptions={subOptions}
+              splitLeft={splitLeft}
+              error={errors.splits}
+              clearError={() => setErrors((x) => ({ ...x, splits: '' }))}
+            />
+          ) : (
+            needsCategory && (
+              <Field label="Category">
+                {(id) => (
+                  <select id={id} className="field" value={form.categoryId} onChange={(e) => set('categoryId', e.target.value)}>
+                    <option value="">None</option>
+                    {categories.map((c) => (
+                      <option key={c.id} value={c.id}>{c.name}</option>
+                    ))}
+                  </select>
+                )}
+              </Field>
+            )
           )}
 
           {(type === 'expense' || type === 'income') && (
@@ -412,40 +459,6 @@ function TxFormDialog({ request, onClose }: { request: ReturnType<typeof useUi.g
                   </Field>
 
                   {type === 'expense' && (
-                    <div>
-                      <label className="flex items-center gap-2 text-sm">
-                        <input type="checkbox" checked={form.splitOn} onChange={(e) => setForm((f) => ({ ...f, splitOn: e.target.checked, splits: e.target.checked && f.splits.length === 0 ? [{ categoryId: f.categoryId, amount: null }, { categoryId: '', amount: null }] : f.splits }))} />
-                        Split across categories
-                      </label>
-                      {form.splitOn && (
-                        <div className="mt-3 space-y-2">
-                          {form.splits.map((s, i) => (
-                            <div key={i} className="grid grid-cols-[1fr_7rem_auto] items-end gap-2">
-                              <select aria-label={`Category ${i + 1}`} className="field" value={s.categoryId} onChange={(e) => setForm((f) => ({ ...f, splits: f.splits.map((x, j) => (j === i ? { ...x, categoryId: e.target.value } : x)) }))}>
-                                <option value="">Category…</option>
-                                {categories.map((c) => (
-                                  <option key={c.id} value={c.id}>{c.name}</option>
-                                ))}
-                              </select>
-                              <input aria-label={`Amount ${i + 1}`} className="field money" inputMode="decimal" placeholder="0" defaultValue={paiseToInput(s.amount)} onChange={(e) => { const v = parseRupees(e.target.value); setForm((f) => ({ ...f, splits: f.splits.map((x, j) => (j === i ? { ...x, amount: v } : x)) })); setErrors((x) => ({ ...x, splits: '' })); }} />
-                              <button type="button" aria-label="Remove this category" className="rounded-lg p-2.5 text-mute hover:text-ruby" onClick={() => setForm((f) => ({ ...f, splits: f.splits.filter((_, j) => j !== i) }))}>
-                                <Trash2 size={16} />
-                              </button>
-                            </div>
-                          ))}
-                          <div className="flex items-center justify-between text-xs">
-                            <button type="button" className="inline-flex items-center gap-1 text-gold" onClick={() => setForm((f) => ({ ...f, splits: [...f.splits, { categoryId: '', amount: null }] }))}>
-                              <Plus size={14} /> Add a category
-                            </button>
-                            <span className={splitLeft === 0 ? 'text-emerald' : 'text-mute'}>{form.amount === null ? 'Enter the total first' : splitLeft === 0 ? 'Adds up' : splitLeft > 0 ? `${formatINR(splitLeft)} left to assign` : `${formatINR(-splitLeft)} too much`}</span>
-                          </div>
-                          {errors.splits && <p role="alert" className="text-xs text-ruby">{errors.splits}</p>}
-                        </div>
-                      )}
-                    </div>
-                  )}
-
-                  {type === 'expense' && (
                     <Field label="Was it worth it?" hint="You can also answer later, when the app asks.">
                       {(id) => (
                         <select id={id} className="field" value={form.reflection} onChange={(e) => set('reflection', e.target.value as Reflection | '')}>
@@ -485,7 +498,7 @@ function TxFormDialog({ request, onClose }: { request: ReturnType<typeof useUi.g
           )}
 
           {errors.form && <p role="alert" className="text-sm text-ruby">{errors.form}</p>}
-          {Object.entries(errors).some(([k, v]) => v && !['amount', 'title', 'date', 'time', 'form', 'splits', 'description', 'imageUrl', 'pool', 'toPool', 'liabilityId'].includes(k)) && (
+          {Object.entries(errors).some(([k, v]) => v && !['amount', 'title', 'date', 'time', 'form', 'splits', 'description', 'imageUrl', 'pool', 'toPool'].includes(k)) && (
             <p role="alert" className="text-sm text-ruby">{Object.entries(errors).filter(([, v]) => v).map(([, v]) => v).join(' ')}</p>
           )}
 
@@ -496,5 +509,100 @@ function TxFormDialog({ request, onClose }: { request: ReturnType<typeof useUi.g
         </form>
       )}
     </Modal>
+  );
+}
+
+type SubOptions = Map<string, Set<string>>;
+
+function SubField({ id, categoryId, value, onChange, subOptions, label }: { id: string; categoryId: string; value: string; onChange: (v: string) => void; subOptions: SubOptions; label: string }) {
+  const options = [...(subOptions.get(categoryId) ?? [])].sort();
+  return (
+    <>
+      <input id={id} aria-label={label} className="field" autoComplete="off" list={`${id}-list`} placeholder="Subcategory" value={value} onChange={(e) => onChange(e.target.value)} />
+      <datalist id={`${id}-list`}>{options.map((o) => <option key={o} value={o} />)}</datalist>
+    </>
+  );
+}
+
+/** What was bought. One item by default; split it when a single payment covers several categories or products. */
+function ItemsEditor({ form, setForm, categories, subOptions, splitLeft, error, clearError }: { form: FormState; setForm: Dispatch<SetStateAction<FormState>>; categories: { id: string; name: string }[]; subOptions: SubOptions; splitLeft: number; error?: string; clearError: () => void }) {
+  const catSelect = (value: string, onChange: (v: string) => void, label: string) => (
+    <select aria-label={label} className="field" value={value} onChange={(e) => onChange(e.target.value)}>
+      <option value="">Category…</option>
+      {categories.map((c) => (
+        <option key={c.id} value={c.id}>{c.name}</option>
+      ))}
+    </select>
+  );
+  const patchLine = (i: number, patch: Partial<SplitLine>) => {
+    clearError();
+    setForm((f) => ({ ...f, splits: f.splits.map((x, j) => (j === i ? { ...x, ...patch } : x)) }));
+  };
+
+  if (!form.splitOn) {
+    return (
+      <div className="space-y-3">
+        <div className="grid grid-cols-2 gap-3">
+          <Field label="Category">{(id) => <select id={id} className="field" value={form.categoryId} onChange={(e) => setForm((f) => ({ ...f, categoryId: e.target.value }))}>
+            <option value="">None</option>
+            {categories.map((c) => (
+              <option key={c.id} value={c.id}>{c.name}</option>
+            ))}
+          </select>}</Field>
+          <Field label="Subcategory">{(id) => <SubField id={id} label="Subcategory" categoryId={form.categoryId} value={form.subcategory} onChange={(v) => setForm((f) => ({ ...f, subcategory: v }))} subOptions={subOptions} />}</Field>
+        </div>
+        <Field label="What you bought" hint="The particular item, like Whopper Meal or Dairy Milk.">
+          {(id) => <input id={id} className="field" autoComplete="off" placeholder="Item or purchase" value={form.particular} onChange={(e) => setForm((f) => ({ ...f, particular: e.target.value }))} />}
+        </Field>
+        <button
+          type="button"
+          className="inline-flex items-center gap-1 text-sm font-medium text-brand"
+          onClick={() => setForm((f) => ({ ...f, splitOn: true, splits: [{ categoryId: f.categoryId, subcategory: f.subcategory, title: f.particular, text: '' }, { categoryId: '', subcategory: '', title: '', text: '' }] }))}
+        >
+          <Plus size={14} aria-hidden /> Split into several items
+        </button>
+      </div>
+    );
+  }
+
+  return (
+    <fieldset className="space-y-3">
+      <legend className="mb-1 text-sm font-medium">Items in this purchase</legend>
+      {form.splits.map((l, i) => (
+        <div key={i} className="space-y-2 rounded-xl border border-hairline bg-surface p-3">
+          <div className="grid grid-cols-2 gap-2">
+            {catSelect(l.categoryId, (v) => patchLine(i, { categoryId: v }), `Category for item ${i + 1}`)}
+            <SubField id={`sub-${i}`} label={`Subcategory for item ${i + 1}`} categoryId={l.categoryId} value={l.subcategory} onChange={(v) => patchLine(i, { subcategory: v })} subOptions={subOptions} />
+          </div>
+          <div className="grid grid-cols-[1fr_7rem_auto] items-center gap-2">
+            <input aria-label={`Item ${i + 1}`} className="field" autoComplete="off" placeholder="Item" value={l.title} onChange={(e) => patchLine(i, { title: e.target.value })} />
+            <input aria-label={`Amount for item ${i + 1}`} className="field money" inputMode="decimal" placeholder="0" value={l.text} onChange={(e) => patchLine(i, { text: e.target.value })} />
+            <button type="button" aria-label={`Remove item ${i + 1}`} className="rounded-lg p-2.5 text-mute hover:text-ruby" onClick={() => setForm((f) => ({ ...f, splits: f.splits.filter((_, j) => j !== i) }))}>
+              <Trash2 size={16} />
+            </button>
+          </div>
+        </div>
+      ))}
+      <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+        <span className="flex gap-3">
+          <button type="button" className="inline-flex items-center gap-1 font-medium text-brand" onClick={() => setForm((f) => ({ ...f, splits: [...f.splits, { categoryId: '', subcategory: '', title: '', text: '' }] }))}>
+            <Plus size={14} aria-hidden /> Add an item
+          </button>
+          {splitLeft > 0 && form.splits.length > 0 && (
+            <button type="button" className="font-medium text-brand" onClick={() => setForm((f) => {
+              const last = f.splits.length - 1;
+              return { ...f, splits: f.splits.map((x, j) => (j === last ? { ...x, text: paiseToInput((lineAmount(x) ?? 0) + splitLeft) } : x)) };
+            })}>
+              Put the rest on the last item
+            </button>
+          )}
+          <button type="button" className="font-medium text-mute hover:text-ink" onClick={() => setForm((f) => { const first = f.splits[0]; return { ...f, splitOn: false, categoryId: first?.categoryId ?? f.categoryId, subcategory: first?.subcategory ?? '', particular: first?.title ?? '' }; })}>
+            Back to one item
+          </button>
+        </span>
+        <span className={splitLeft === 0 && form.amount !== null ? 'text-emerald' : 'text-mute'}>{form.amount === null ? 'Enter the total first' : splitLeft === 0 ? 'Adds up to the total' : splitLeft > 0 ? `${formatINR(splitLeft)} left to assign` : `${formatINR(-splitLeft)} too much`}</span>
+      </div>
+      {error && <p role="alert" className="text-xs text-ruby">{error}</p>}
+    </fieldset>
   );
 }

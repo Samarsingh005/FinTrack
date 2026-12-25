@@ -4,26 +4,34 @@ export default {
   theme: {
     extend: {
       colors: {
-        obsidian: '#0B0D10',
-        surface: '#171B22',
-        elevated: '#202630',
-        ink: '#F4F1EA',
-        mute: '#9AA3AE',
-        emerald: { DEFAULT: '#35C98A', dim: '#1E7A55' },
-        gold: { DEFAULT: '#D6B56D', dim: '#8E7840' },
-        violet: { DEFAULT: '#8B7CF6' },
-        ruby: '#E16B72',
-        amber: '#D9A25E',
+        // The palette from the design brief. Blue leads; green means income and growth; orange asks for action.
+        blue: { 950: '#082B52', 900: '#0B3D70', 800: '#0B5798', 700: '#1272B8', 600: '#218ED0', 400: '#59B8EA', 300: '#8DD0F2', 100: '#E6F4FC' },
+        green: { 800: '#087A57', 600: '#10A875', 400: '#43D39E', 100: '#E3F8EF' },
+        orange: { 800: '#C95A13', 600: '#F07820', 400: '#FFA04D', 100: '#FFF0E3' },
+        // Surfaces and text. Content sits on white and off-white; the blue frame is drawn by the shell.
+        obsidian: '#F6FAFD',
+        surface: '#FFFFFF',
+        elevated: '#EAF3FA',
+        ink: '#0F2742',
+        mute: '#5D6F86',
+        // Meaning colours.
+        emerald: { DEFAULT: '#10A875', dim: '#087A57' },
+        brand: { DEFAULT: '#1272B8', dim: '#0B5798' },
+        reward: '#F2B63C',
+        violet: { DEFAULT: '#7C6CF2' },
+        ruby: '#D94B4B',
+        amber: '#F07820',
       },
       fontFamily: {
-        sans: ['"Manrope Variable"', 'ui-sans-serif', 'system-ui', 'sans-serif'],
-        display: ['"Fraunces Variable"', 'ui-serif', 'Georgia', 'serif'],
+        sans: ['"Inter Variable"', 'ui-sans-serif', 'system-ui', '-apple-system', 'Segoe UI', 'sans-serif'],
+        display: ['"Inter Variable"', 'ui-sans-serif', 'system-ui', '-apple-system', 'Segoe UI', 'sans-serif'],
       },
       borderColor: {
-        hairline: 'rgba(244, 241, 234, 0.08)',
+        hairline: '#DCE7F0',
       },
       boxShadow: {
-        lift: '0 24px 60px -24px rgba(0, 0, 0, 0.7)',
+        lift: '0 24px 60px -24px rgba(8, 43, 82, 0.45)',
+        card: '0 1px 2px rgba(8, 43, 82, 0.05), 0 10px 24px -14px rgba(8, 43, 82, 0.22)',
       },
     },
   },

@@ -1,13 +1,13 @@
 import { dueDates, buildOccurrence } from '../domain/recurring';
-import { allotIpo, releaseIpo } from '../domain/investments';
 import { plannedExpenseId, purchaseDraft } from '../domain/planner';
 import { refundDraft, refundProblem } from '../domain/refunds';
+import { categoryUpgrades } from '../domain/categories';
 import { localDateOf, localTimeOf } from '../domain/dates';
 import type { Paise } from '../domain/money';
-import type { Budget, DayFlag, Investment, NoticeState, PlannerItem, PoolId, RecurringTemplate, Reflection, Transaction } from '../domain/types';
-import { ValidationError } from '../domain/validate';
+import type { Budget, DayFlag, NoticeState, PlannerItem, PoolId, RecurringTemplate, Reflection, Transaction } from '../domain/types';
 import { poolBalances, buildLedger } from '../domain/ledger';
 import { resolveInvestmentTxs } from '../domain/investments';
+import { ValidationError } from '../domain/validate';
 import type { Repo } from './repo';
 
 /**
@@ -38,28 +38,6 @@ export async function confirmOccurrence(repo: Repo, txId: string, patch: Partial
 
 export async function skipOccurrence(repo: Repo, txId: string): Promise<Transaction> {
   return repo.updateTransaction(txId, { status: 'cancelled' });
-}
-
-/** The IPO was allotted: the reserved money becomes a holding and the unused part is released. */
-export async function settleIpoAllotted(repo: Repo, applicationId: string, units: number, allotPrice: number): Promise<void> {
-  const app = await repo.db.transactions.get(applicationId);
-  const inv = app?.investmentId ? ((await repo.db.investments.get(app.investmentId)) as Investment | undefined) : undefined;
-  if (!app || !inv || app.status !== 'reserved') throw new Error('That application is no longer waiting for an allotment.');
-  if (units <= 0 || allotPrice <= 0) throw new ValidationError([{ field: 'units', message: 'Enter the units and the price they were allotted at.' }]);
-  const plan = allotIpo(app, inv, units, allotPrice);
-  const applied = app.detail?.appliedAmount ?? app.amount ?? 0;
-  if ((plan.tx.amount as number) > applied) throw new ValidationError([{ field: 'units', message: 'The allotment costs more than the money that was reserved.' }]);
-  await repo.updateTransaction(app.id, plan.tx as never);
-  await repo.saveRecord<Investment>('investments', inv.id, plan.investment);
-}
-
-export async function settleIpoNotAllotted(repo: Repo, applicationId: string): Promise<void> {
-  const app = await repo.db.transactions.get(applicationId);
-  const inv = app?.investmentId ? ((await repo.db.investments.get(app.investmentId)) as Investment | undefined) : undefined;
-  if (!app || !inv || app.status !== 'reserved') throw new Error('That application is no longer waiting for an allotment.');
-  const plan = releaseIpo(app, inv);
-  await repo.updateTransaction(app.id, plan.tx as never);
-  await repo.saveRecord<Investment>('investments', inv.id, plan.investment);
 }
 
 /** Mark a planned purchase as bought: exactly one expense, under a fixed id, so a retry cannot double it. */
@@ -118,3 +96,27 @@ export const setReflection = (repo: Repo, txId: string, reflection: Reflection |
 
 /** Today's date and time on this device, for forms that default to "now". */
 export const nowParts = (now: number, tz: string): { date: string; time: string } => ({ date: localDateOf(now, tz), time: localTimeOf(now, tz) });
+
+/**
+ * Brings the category list up to date on open: adds the categories the app now ships with, renames an
+ * unedited old default, and fills in suggested subcategories. Anything the person edited is left alone.
+ */
+export async function upgradeCategories(repo: Repo): Promise<number> {
+  const existing = await repo.db.categories.toArray();
+  const { add, rename, subs } = categoryUpgrades(existing);
+  let changed = 0;
+  const base = existing.reduce((max, c) => Math.max(max, c.sort), 0);
+  for (const [i, seed] of add.entries()) {
+    await repo.addCategory({ id: seed.id, name: seed.name, kind: seed.kind, color: seed.color, icon: seed.icon, subs: seed.subs, sort: base + 1 + i });
+    changed += 1;
+  }
+  for (const r of rename) {
+    await repo.updateCategory(r.id, { name: r.name });
+    changed += 1;
+  }
+  for (const s of subs) {
+    await repo.updateCategory(s.id, { subs: s.subs });
+    changed += 1;
+  }
+  return changed;
+}

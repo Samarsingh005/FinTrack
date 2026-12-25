@@ -30,8 +30,8 @@ export type FundingSource =
 /**
  * posted    counted in every total
  * pending   expected but not confirmed yet (recurring items, expected income)
- * reserved  funds blocked, e.g. an IPO bid, not yet an investment
- * cancelled skipped or released (an unallotted IPO bid, a skipped recurring item)
+ * reserved  funds blocked and not yet spent or invested
+ * cancelled skipped or released (a skipped recurring item)
  */
 export type TxStatus = 'posted' | 'pending' | 'reserved' | 'cancelled';
 
@@ -44,24 +44,55 @@ export interface Base {
   updatedAt: number;
   /** Set when soft-deleted; the record is kept so the deletion can sync and be undone. */
   deletedAt?: number | null;
+  /** Made-up sample record. Only ever present in the Demo Data profile. */
+  demo?: boolean;
 }
 
+/**
+ * One line of a purchase: its own category, subcategory, particular (what exactly was bought) and amount.
+ * Example: Food & Drinks → Burgers → Whopper Meal, or Packed Food → Chips → Lay's Spanish Tomato 52 g.
+ */
 export interface CategorySplit {
   categoryId: string;
   amount: Paise;
+  subcategory?: string;
+  title?: string;
 }
+
+/** Selling (or buying) charges, kept apart so each can be seen. All are whole paise. */
+export interface ChargeBreakdown {
+  dp?: Paise;
+  brokerage?: Paise;
+  stt?: Paise;
+  exchange?: Paise;
+  gst?: Paise;
+  stamp?: Paise;
+  other?: Paise;
+}
+
+export const CHARGE_LABELS: { key: keyof ChargeBreakdown; label: string }[] = [
+  { key: 'dp', label: 'DP charges' },
+  { key: 'brokerage', label: 'Brokerage' },
+  { key: 'stt', label: 'STT' },
+  { key: 'exchange', label: 'Exchange charges' },
+  { key: 'gst', label: 'GST' },
+  { key: 'stamp', label: 'Stamp duty' },
+  { key: 'other', label: 'Other charges' },
+];
+
+export const sumCharges = (c: ChargeBreakdown | undefined): Paise => (c ? CHARGE_LABELS.reduce((sum, { key }) => sum + (c[key] ?? 0), 0) : 0);
 
 export interface TxDetail {
   /** Investment redemption: cost basis of what was sold (derived from the holding's history). */
   costBasis?: Paise;
   /** Investment redemption: selling charges that reduce realised profit. */
   charges?: Paise;
+  /** The same charges, itemised. `charges` is always their total when this is present. */
+  chargeBreakdown?: ChargeBreakdown;
   /** Investment purchase: fees already included in the amount. */
   fees?: Paise;
   /** Planned purchase: what the plan estimated, kept beside the real amount. */
   estimated?: Paise;
-  /** IPO: the amount that was blocked when applying. */
-  appliedAmount?: Paise;
 }
 
 export interface Transaction extends Base {
@@ -72,7 +103,11 @@ export interface Transaction extends Base {
   date: string;
   time: string;
   categoryId?: string;
-  /** Optional per-category amounts. When present they must add up to `amount`. */
+  /** Within the category, e.g. Burgers. Used when the purchase is a single line. */
+  subcategory?: string;
+  /** What exactly was bought, e.g. Whopper Meal. Used when the purchase is a single line. */
+  particular?: string;
+  /** Optional lines, each with its own category and particular. When present they must add up to `amount`. */
   splits?: CategorySplit[];
   paymentMethod?: PaymentMethod;
   fundingSource?: FundingSource;
@@ -80,8 +115,6 @@ export interface Transaction extends Base {
   pool?: PoolId;
   /** Transfers only: the pool money arrives in. */
   toPool?: PoolId;
-  /** Liability events, credit-card purchases and opening liability balances. */
-  liabilityId?: string;
   incomeSource?: string;
   /** Salary credits: the month this salary pays for (defaults to the month received). */
   salaryMonth?: string;
@@ -89,6 +122,10 @@ export interface Transaction extends Base {
   linkedId?: string;
   /** Investment events: which holding this belongs to. */
   investmentId?: string;
+  /** IPO events: which application this belongs to. */
+  ipoId?: string;
+  /** Debt events and credit-card purchases: which debt this belongs to. */
+  liabilityId?: string;
   /** Investment events: units bought or sold, as a whole number of 1/10,000ths of a unit. */
   units?: number;
   /** Recurring occurrences: the template and the due date this item stands for. */
@@ -114,6 +151,8 @@ export interface Category extends Base {
   kind: 'expense' | 'income';
   color: string;
   icon: string;
+  /** Suggested subcategories (Burgers, Chips…). Free text is also accepted on an entry. */
+  subs?: string[];
   disabled?: boolean;
   sort: number;
 }
@@ -152,7 +191,7 @@ export interface Budget extends Base {
   allocations: Record<string, Paise>;
 }
 
-// ---- Liabilities --------------------------------------------------------------------------------
+// ---- Debts --------------------------------------------------------------------------------------
 
 export type LiabilityKind = 'credit_card' | 'loan' | 'borrowed' | 'other';
 
@@ -181,22 +220,11 @@ export const LIABILITY_KINDS: { id: LiabilityKind; name: string }[] = [
 
 export type InvestmentKind = 'ipo' | 'stock' | 'mutual_fund' | 'sip' | 'other';
 
-export interface IpoInfo {
-  appliedAmount: Paise;
-  appliedDate: string;
-  status: 'applied' | 'allotted' | 'not_allotted';
-  /** Scaled 1/10,000 (units and prices). */
-  allottedUnits?: number;
-  allotPrice?: number;
-  listingPrice?: number;
-}
-
 export interface Investment extends Base {
   kind: InvestmentKind;
   name: string;
   symbol?: string;
   note?: string;
-  ipo?: IpoInfo;
   closed?: boolean;
 }
 
@@ -204,9 +232,62 @@ export const INVESTMENT_KINDS: { id: InvestmentKind; name: string }[] = [
   { id: 'stock', name: 'Stock' },
   { id: 'mutual_fund', name: 'Mutual fund' },
   { id: 'sip', name: 'SIP' },
-  { id: 'ipo', name: 'IPO' },
   { id: 'other', name: 'Other' },
 ];
+
+// ---- IPO applications ---------------------------------------------------------------------------
+
+/**
+ * One IPO application, from applying to closing out. Nothing here moves by itself: allotment,
+ * refund and selling are all things the person confirms. The money the application blocks is
+ * tracked on its own and is never an expense. Once shares are allotted they become a holding
+ * (`investmentId`), so cost, charges and profit use the same weighted-average engine as any trade.
+ */
+export interface Ipo extends Base {
+  company: string;
+  appliedDate: string;
+  /** Money blocked in the account for the application. */
+  amountBlocked: Paise;
+  sharesApplied: number;
+  /** Issue price per share, in paise. */
+  issuePrice: Paise;
+  lotSize?: number;
+  broker?: string;
+  reference?: string;
+  notes?: string;
+  /** The day the allotment is due: four days after applying unless changed. */
+  allotmentDue: string;
+  /** Set only by the person. */
+  outcome?: 'allotted' | 'not_allotted';
+  outcomeDate?: string;
+  /** Not allotted: the day the blocked money actually came back. */
+  refundedDate?: string;
+  sharesAllotted?: number;
+  /** Allotment price per share, in paise. */
+  allotPrice?: Paise;
+  allotCost?: Paise;
+  investmentId?: string;
+  allotTxId?: string;
+  plan?: 'hold' | 'sell';
+  /** Sell reminder date. */
+  sellOn?: string;
+  closed?: boolean;
+}
+
+export type IpoStage =
+  | 'applied'
+  | 'allotment_pending'
+  | 'allotted'
+  | 'not_allotted'
+  | 'refund_pending'
+  | 'refunded'
+  | 'holding'
+  | 'sell_scheduled'
+  | 'partially_sold'
+  | 'sold';
+
+/** Days from applying to the allotment check. */
+export const IPO_ALLOTMENT_DAYS = 4;
 
 /** A dated manual price (or NAV). `price` is rupees per unit, scaled by 10,000. */
 export interface Valuation extends Base {
@@ -317,7 +398,7 @@ export const PAYMENT_METHODS: { id: PaymentMethod; name: string }[] = [
 ];
 
 export const FUNDING_SOURCES: { id: FundingSource; name: string }[] = [
-  { id: 'current_salary', name: 'Current salary' },
+  { id: 'current_salary', name: 'Salary' },
   { id: 'previous_savings', name: 'Previous savings' },
   { id: 'investment_proceeds', name: 'Investment proceeds' },
   { id: 'ipo_proceeds', name: 'IPO proceeds' },

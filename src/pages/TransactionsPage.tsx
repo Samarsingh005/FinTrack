@@ -85,12 +85,12 @@ export function TransactionsPage({ kind }: { kind: 'expense' | 'income' | 'all' 
           monthly ? (
             <>
               {config.verb} {new Date(`${month}-01T00:00:00Z`).toLocaleString('en-IN', { month: 'long', timeZone: 'UTC' })}
-              <p className="money mt-1 text-4xl text-ink">{formatINR(headline)}</p>
+              <p className="money mt-1 text-4xl text-white">{formatINR(headline)}</p>
             </>
           ) : active > 0 || dated ? (
             <>
               {list.length} matching {list.length === 1 ? 'entry' : 'entries'}
-              {kind !== 'all' && <p className="money mt-1 text-4xl text-ink">{formatINR(headline)}</p>}
+              {kind !== 'all' && <p className="money mt-1 text-4xl text-white">{formatINR(headline)}</p>}
             </>
           ) : (
             `${books.visible.length} entries`
@@ -121,7 +121,7 @@ export function TransactionsPage({ kind }: { kind: 'expense' | 'income' | 'all' 
       {chips.length > 0 && (
         <div className="flex flex-wrap items-center gap-2">
           {chips.map((c) => (
-            <button key={c.key} type="button" onClick={c.clear} className="inline-flex items-center gap-1.5 rounded-full border border-gold/40 bg-gold/10 px-3 py-1 text-xs text-gold" aria-label={`Remove filter: ${c.label}`}>
+            <button key={c.key} type="button" onClick={c.clear} className="inline-flex items-center gap-1.5 rounded-full border border-brand/40 bg-brand/10 px-3 py-1 text-xs text-brand" aria-label={`Remove filter: ${c.label}`}>
               {c.label} <X size={12} aria-hidden />
             </button>
           ))}

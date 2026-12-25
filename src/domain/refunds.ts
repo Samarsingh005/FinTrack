@@ -29,7 +29,7 @@ export function refundProblem(expense: Transaction, txs: Iterable<Transaction>, 
   return null;
 }
 
-/** A prefilled refund. It goes where the money first came from: the card's debt, or the same pool. */
+/** A prefilled refund. It goes back to the pool the money first came from. */
 export function refundDraft(expense: Transaction, amount: Paise, date: string, time: string) {
   const split = expense.splits && expense.splits.length > 0 ? [...expense.splits].sort((a, b) => b.amount - a.amount)[0] : null;
   return {

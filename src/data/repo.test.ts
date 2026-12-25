@@ -172,13 +172,25 @@ describe('seeding', () => {
     expect(await db.transactions.get('opening_cash')).toBeUndefined();
   });
 
-  it('Dummy gets fictional history from September up to today and never touches the outbox', async () => {
+  it('Demo data is a small, clearly labelled sample that never touches the outbox', async () => {
     const { db } = fresh(false);
     await seedDummy(db, '2026-12-01');
     const txs = await db.transactions.toArray();
-    expect(txs.length).toBeGreaterThan(60);
+    // Four openings, one salary and three purchases.
+    expect(txs.length).toBe(8);
+    expect(txs.every((t) => t.demo === true)).toBe(true);
     expect(txs.every((t) => t.date >= '2026-09-01' && t.date <= '2026-12-01')).toBe(true);
+    // ₹7,000 salary and ₹1,200 savings; everything else ₹20 or less (the split purchase is two ₹10 items), no investments and no debts.
+    const big = txs.filter((t) => (t.amount ?? 0) > 20_00);
+    expect(big.map((t) => [t.type, t.amount]).sort()).toEqual([['income', 7000_00], ['opening', 1200_00]]);
+    expect(txs.find((t) => t.type === 'opening' && t.pool === 'savings')?.amount).toBe(1200_00);
+    expect(txs.filter((t) => t.type === 'expense').every((t) => (t.amount ?? 0) <= 20_00)).toBe(true);
+    expect((await db.settings.get('app'))?.openingPreviousSavings).toBe(1200_00);
+    expect(txs.some((t) => t.type.startsWith('investment') || t.type.startsWith('liability'))).toBe(false);
     expect(txs.some((t) => t.type === 'income')).toBe(true);
+    expect(txs.some((t) => (t.splits?.length ?? 0) > 1)).toBe(true);
+    expect((await db.ipos.toArray()).every((i) => i.demo === true)).toBe(true);
+    expect(await db.investments.count()).toBe(0);
     expect(await db.outbox.count()).toBe(0);
   });
 });

@@ -7,7 +7,7 @@ import { POOLS } from './types';
  * Every countable transaction becomes a balanced set of postings (a journal entry).
  * Convention: debits are positive, credits are negative, and each entry sums to zero.
  *   - assets and expenses are debit-normal
- *   - liabilities, income and equity are credit-normal
+ *   - debts (liabilities), income and equity are credit-normal
  * Because every figure is derived from these postings, a single event can only ever
  * be counted once, and transfers, investments and repayments can't leak into income
  * or spending.
@@ -46,6 +46,7 @@ export function primaryPool(tx: Transaction): PoolId {
   return tx.pool ?? (tx.paymentMethod === 'cash' ? 'cash' : 'bank');
 }
 
+/** A purchase or refund on a credit card moves the card's debt, not a pool. */
 export const isCreditPurchase = (tx: Transaction): boolean =>
   (tx.type === 'expense' || tx.type === 'refund') && tx.paymentMethod === 'credit_card';
 
@@ -60,7 +61,7 @@ function validSplits(tx: Transaction) {
 export function exclusionReason(tx: Transaction): string | null {
   if (tx.deletedAt) return 'Deleted';
   if (tx.status === 'cancelled') return 'Cancelled or skipped';
-  if (tx.status === 'reserved') return 'Funds are reserved, not invested yet';
+  if (tx.status === 'reserved') return 'Funds are blocked, not spent yet';
   if (tx.status !== 'posted') return 'Not confirmed yet';
   if (tx.amount === null || tx.amount === undefined) return 'No amount yet';
   if (!isPaise(tx.amount)) return 'Amount isn’t valid';
@@ -159,7 +160,7 @@ export function poolBalances(ledger: Posted[], asOf?: string): Record<PoolId, Pa
   return balances;
 }
 
-/** Amount currently owed per liability (positive = you owe it). */
+/** Amount currently owed per debt (positive = you owe it). */
 export function liabilityBalances(ledger: Posted[], asOf?: string): Record<string, Paise> {
   const balances: Record<string, Paise> = {};
   for (const p of ledger) {
@@ -182,7 +183,7 @@ export interface NetWorth {
 }
 
 /**
- * Net worth = total assets − total liabilities.
+ * Net worth = the total of the pools minus what is owed.
  * Investments are counted at cost until manual valuations exist (pass `investmentsValue`
  * to use current market value instead; the unrealised gain is never treated as income).
  */
@@ -197,9 +198,9 @@ export function netWorth(ledger: Posted[], options: { asOf?: string; investments
 }
 
 export interface PeriodSummary {
-  /** Money earned. Excludes sale proceeds, borrowing, transfers and opening balances. */
+  /** Money earned. Excludes sale proceeds, transfers and opening balances. */
   income: Paise;
-  /** Net consumption spending (refunds reduce it). Excludes investments, transfers and repayments. */
+  /** Net consumption spending (refunds reduce it). Excludes investments and transfers. */
   consumption: Paise;
   investmentContributions: Paise;
   /** Income minus consumption. A different measure from net worth. */

@@ -1,6 +1,6 @@
 {
   "name": "finance-tracker",
-  "version": "1.0.0",
+  "version": "1.2.0",
   "description": "Personal Finance Tracker (PWA)",
   "main": "index.js",
   "scripts": {
@@ -17,8 +17,7 @@
   "private": "true",
   "type": "module",
   "dependencies": {
-    "@fontsource-variable/fraunces": "^5.3.0",
-    "@fontsource-variable/manrope": "^5.3.0",
+    "@fontsource-variable/inter": "^5.3.2",
     "@supabase/supabase-js": "^2.120.0",
     "dexie": "^4.4.7",
     "dexie-react-hooks": "^4.4.0",

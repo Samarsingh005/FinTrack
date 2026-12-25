@@ -76,7 +76,7 @@ export function createAppStore(deps: AppDeps): StoreApi<AppState> {
       set({
         mode: 'dummy',
         db,
-        repo: new Repo(db, { sync: false, timezone, now }),
+        repo: new Repo(db, { sync: false, timezone, now, demo: true }),
         expiresAt: null,
         sync: IDLE_SYNC,
         lastLockReason: reason,

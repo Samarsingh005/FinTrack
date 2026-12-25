@@ -3,7 +3,7 @@ import { useMemo, useState, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
 import { nowParts, reconcilePool } from '../data/actions';
 import { deviceTimeZone } from '../domain/dates';
-import { reservedAmount } from '../domain/investments';
+import { totalBlocked } from '../domain/ipo';
 import { poolBalances } from '../domain/ledger';
 import { formatINR, type Paise } from '../domain/money';
 import { POOLS, type PoolId } from '../domain/types';
@@ -33,7 +33,7 @@ export function PoolsPage() {
   const [adjusting, setAdjusting] = useState<PoolId | null>(null);
 
   const balances = useMemo(() => poolBalances(books.ledger), [books.ledger]);
-  const reserved = useMemo(() => reservedAmount(books.visible), [books.visible]);
+  const reserved = useMemo(() => totalBlocked(books.ipos), [books.ipos]);
   const recent = useMemo(() => recentOfTypes(books.visible, ['transfer', 'adjustment'], 12), [books.visible]);
   const total = POOLS.reduce((sum, p) => sum + balances[p.id], 0);
 
@@ -46,7 +46,7 @@ export function PoolsPage() {
         subtitle={
           <>
             Where your money sits. These are balances worked out from your entries, not read from a bank.
-            <p className="money mt-1 text-4xl text-ink">{formatINR(total)}</p>
+            <p className="money mt-1 text-4xl text-white">{formatINR(total)}</p>
           </>
         }
         actions={
@@ -65,7 +65,7 @@ export function PoolsPage() {
                 {p.name}
               </h2>
               {p.id !== 'investments' && (
-                <button type="button" className="text-xs text-gold underline-offset-4 hover:underline" onClick={() => setAdjusting(p.id)}>
+                <button type="button" className="text-xs text-brand underline-offset-4 hover:underline" onClick={() => setAdjusting(p.id)}>
                   Match to what I have
                 </button>
               )}
@@ -74,7 +74,7 @@ export function PoolsPage() {
             <p className="text-xs text-mute">{NOTES[p.id]}</p>
             {p.id === 'bank' && reserved > 0 && (
               <p className="rounded-lg bg-elevated px-3 py-2 text-xs">
-                Of which <span className="money text-gold">{formatINR(reserved)}</span> is reserved for IPO applications. Free to spend:{' '}
+                Of which <span className="money text-brand">{formatINR(reserved)}</span> is blocked for IPO applications. Free to spend:{' '}
                 <span className="money">{formatINR(availableAfterReserved(balances.bank, reserved))}</span>.
               </p>
             )}
@@ -239,7 +239,7 @@ function AdjustDialog({ pool, tracked, onClose }: { pool: PoolId; tracked: Paise
         </p>
         <MoneyField label="What you actually have" big autoFocus value={actual} onChange={(v, ok) => { setActual(v); setActualOk(ok); setError(''); }} />
         <p className="rounded-xl bg-elevated px-4 py-3 text-sm" aria-live="polite">
-          {difference === null ? 'Enter the real amount to see the difference.' : difference === 0 ? 'No difference. Nothing will be recorded.' : <>This records an adjustment of <span className="money" style={{ color: difference > 0 ? '#35C98A' : '#E16B72' }}>{formatINR(difference, { showSign: true })}</span>.</>}
+          {difference === null ? 'Enter the real amount to see the difference.' : difference === 0 ? 'No difference. Nothing will be recorded.' : <>This records an adjustment of <span className="money" style={{ color: difference > 0 ? '#10A875' : '#D94B4B' }}>{formatINR(difference, { showSign: true })}</span>.</>}
         </p>
         <Field label="Why does it differ?" hint="Required. It stays with the entry.">
           {(id) => <input id={id} className="field" autoComplete="off" placeholder="Lost a note, bank charge, found cash…" value={reason} onChange={(e) => { setReason(e.target.value); setError(''); }} />}

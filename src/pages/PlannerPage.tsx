@@ -150,10 +150,10 @@ export function PlannerPage() {
                     disabled={here.length === 0}
                     onClick={() => setDayItems(date)}
                     aria-label={`${dateLabel(date)}${here.length ? `, ${here.length} planned` : ''}`}
-                    className={`flex min-h-16 flex-col rounded-xl border p-1.5 text-left sm:min-h-24 ${date === today ? 'border-gold' : 'border-hairline'} ${inMonth ? '' : 'opacity-35'}`}
+                    className={`flex min-h-16 flex-col rounded-xl border p-1.5 text-left sm:min-h-24 ${date === today ? 'border-brand' : 'border-hairline'} ${inMonth ? '' : 'opacity-35'}`}
                   >
                     <span className="text-xs font-semibold">{Number(date.slice(8))}</span>
-                    {here.slice(0, 2).map((i) => <span key={i.id} className="mt-0.5 truncate rounded bg-gold/15 px-1 text-[10px] text-gold">{i.title}</span>)}
+                    {here.slice(0, 2).map((i) => <span key={i.id} className="mt-0.5 truncate rounded bg-brand/15 px-1 text-[10px] text-brand">{i.title}</span>)}
                     {here.length > 2 && <span className="text-[10px] text-mute">+{here.length - 2} more</span>}
                   </button>
                 );

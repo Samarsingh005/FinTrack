@@ -3,10 +3,10 @@ import { describe, expect, it } from 'vitest';
 import { getDb } from './db';
 import { Repo } from './repo';
 import { buildLedger, poolBalances } from '../domain/ledger';
-import { resolveInvestmentTxs, reservedAmount } from '../domain/investments';
+import { resolveInvestmentTxs } from '../domain/investments';
 import { rupees } from '../test/builders';
-import { confirmOccurrence, convertPurchase, generateRecurring, reconcilePool, recordRefund, setDayFlag, settleIpoAllotted, settleIpoNotAllotted, skipOccurrence } from './actions';
-import type { Investment, PlannerItem, RecurringTemplate } from '../domain/types';
+import { confirmOccurrence, convertPurchase, generateRecurring, reconcilePool, recordRefund, setDayFlag, skipOccurrence } from './actions';
+import type { PlannerItem, RecurringTemplate } from '../domain/types';
 
 let n = 0;
 function setup() {
@@ -46,41 +46,6 @@ describe('recurring generation', () => {
     expect((await balances(db)).bank).toBe(-rupees(799));
     await generateRecurring(repo, '2026-12-02');
     expect(await db.transactions.count()).toBe(2);
-  });
-});
-
-describe('IPO settlement', () => {
-  async function applied() {
-    const s = setup();
-    await s.repo.saveRecord<Investment>('investments', 'ipo1', { kind: 'ipo', name: 'Skyline IPO', ipo: { appliedAmount: rupees(15000), appliedDate: '2026-12-01', status: 'applied' } });
-    await s.repo.addTransaction({ id: 'app1', type: 'opening', pool: 'bank', amount: rupees(20000), date: '2026-09-01' });
-    await s.repo.addTransaction({ id: 'bid', type: 'investment_contribution', investmentId: 'ipo1', pool: 'bank', amount: rupees(15000), status: 'reserved', date: '2026-12-01', detail: { appliedAmount: rupees(15000) } });
-    return s;
-  }
-  it('while waiting the money is reserved but the balance is untouched', async () => {
-    const { db } = await applied();
-    expect((await balances(db)).bank).toBe(rupees(20000));
-    expect(reservedAmount(await db.transactions.toArray())).toBe(rupees(15000));
-  });
-  it('allotment invests only the allotted cost and releases the rest', async () => {
-    const { db, repo } = await applied();
-    await settleIpoAllotted(repo, 'bid', 60 * 10_000, 240 * 10_000);
-    const b = await balances(db);
-    expect(b.bank).toBe(rupees(20000 - 14400));
-    expect(b.investments).toBe(rupees(14400));
-    expect((await db.investments.get('ipo1'))?.ipo?.status).toBe('allotted');
-    await expect(settleIpoAllotted(repo, 'bid', 1, 1)).rejects.toThrow(/no longer waiting/);
-  });
-  it('an allotment bigger than the reserved money is refused', async () => {
-    const { repo } = await applied();
-    await expect(settleIpoAllotted(repo, 'bid', 100 * 10_000, 240 * 10_000)).rejects.toThrow(/more than/);
-  });
-  it('no allotment releases everything', async () => {
-    const { db, repo } = await applied();
-    await settleIpoNotAllotted(repo, 'bid');
-    expect((await balances(db)).bank).toBe(rupees(20000));
-    expect(reservedAmount(await db.transactions.toArray())).toBe(0);
-    expect((await db.investments.get('ipo1'))?.ipo?.status).toBe('not_allotted');
   });
 });
 

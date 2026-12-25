@@ -6,6 +6,7 @@ import type {
   HistoryEntry,
   Investment,
   Liability,
+  Ipo,
   Mode,
   NoticeState,
   PlannerItem,
@@ -24,6 +25,7 @@ export const COLLECTIONS = [
   'budgets',
   'liabilities',
   'investments',
+  'ipos',
   'valuations',
   'planner',
   'recurring',
@@ -67,6 +69,7 @@ export class FinanceDB extends Dexie {
   budgets!: Table<Budget, string>;
   liabilities!: Table<Liability, string>;
   investments!: Table<Investment, string>;
+  ipos!: Table<Ipo, string>;
   valuations!: Table<Valuation, string>;
   planner!: Table<PlannerItem, string>;
   recurring!: Table<RecurringTemplate, string>;
@@ -97,6 +100,11 @@ export class FinanceDB extends Dexie {
       dayflags: 'id, date',
       notices: 'id, key',
       attachments: 'id, uploaded',
+    });
+    // Version 3: IPO applications arrive. The old `liabilities` table is left alone on purpose: the app
+    // no longer reads it, but nothing a person entered in an earlier version is deleted from the device.
+    this.version(3).stores({
+      ipos: 'id, appliedDate',
     });
   }
 }

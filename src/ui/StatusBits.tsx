@@ -34,7 +34,7 @@ export function SyncChip() {
   } else if (sync.state === 'syncing') {
     label = 'Syncing';
     Icon = RefreshCw;
-    tone = 'text-gold';
+    tone = 'text-brand';
   } else if (sync.state === 'offline') {
     label = sync.pending > 0 ? `Offline, ${sync.pending} waiting` : 'Offline';
     Icon = CloudOff;
@@ -97,7 +97,7 @@ export function UpdatePrompt() {
   if (!needRefresh && !offlineReady) return null;
   return (
     <div role="status" className="safe-bottom fixed inset-x-0 bottom-20 z-50 mx-auto w-[min(92vw,26rem)] md:bottom-6">
-      <div className="panel flex items-center justify-between gap-3 border-gold/30 px-4 py-3 shadow-lift">
+      <div className="panel flex items-center justify-between gap-3 border-brand/30 px-4 py-3 shadow-lift">
         {needRefresh ? (
           <>
             <p className="text-sm">A new version is ready.</p>

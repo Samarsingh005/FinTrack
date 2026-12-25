@@ -12,11 +12,11 @@ import type { MonthPoint } from '../../domain/reports';
  * visually hidden data table, and marks are separated by a 2px gap in the surface colour.
  */
 
-const SURFACE = '#171B22';
-const GRID = 'rgba(244, 241, 234, 0.08)';
-const TICK = { fill: '#9AA3AE', fontSize: 11 };
-const INCOME = '#35C98A';
-const SPEND = '#F4F1EA';
+const SURFACE = '#FFFFFF';
+const GRID = 'rgba(15,39,66,0.08)';
+const TICK = { fill: '#5D6F86', fontSize: 11 };
+const INCOME = '#10A875';
+const SPEND = '#0F2742';
 
 const reduceMotion = (): boolean => typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 
@@ -80,7 +80,7 @@ export function MonthlyBars({ data }: { data: (MonthPoint & { label: string })[]
             <CartesianGrid vertical={false} stroke={GRID} />
             <XAxis dataKey="label" tick={TICK} tickLine={false} axisLine={{ stroke: GRID }} interval={0} />
             <YAxis tick={TICK} tickLine={false} axisLine={false} width={48} tickFormatter={(v: number) => compactINR(v)} />
-            <Tooltip cursor={{ fill: 'rgba(244,241,234,0.05)' }} content={<Tip<MonthPoint & { label: string }>>{(d) => <><p className="font-semibold">{monthLabel(d.month)}</p><p className="money" style={{ color: INCOME }}>In {formatINR(d.income)}</p><p className="money">Spent {formatINR(d.spent)}</p></>}</Tip>} />
+            <Tooltip cursor={{ fill: 'rgba(15,39,66,0.08)' }} content={<Tip<MonthPoint & { label: string }>>{(d) => <><p className="font-semibold">{monthLabel(d.month)}</p><p className="money" style={{ color: INCOME }}>In {formatINR(d.income)}</p><p className="money">Spent {formatINR(d.spent)}</p></>}</Tip>} />
             <Bar dataKey="income" name="Money in" fill={INCOME} radius={[4, 4, 0, 0]} isAnimationActive={false} stroke={SURFACE} strokeWidth={0} maxBarSize={22} />
             <Bar dataKey="spent" name="Spending" fill={SPEND} fillOpacity={0.78} radius={[4, 4, 0, 0]} isAnimationActive={false} maxBarSize={22} />
           </BarChart>
@@ -114,14 +114,14 @@ export function SpendTrend({ data, hasPrevious }: { data: TrendPoint[]; hasPrevi
             <XAxis dataKey="day" tick={TICK} tickLine={false} axisLine={{ stroke: GRID }} minTickGap={24} />
             <YAxis tick={TICK} tickLine={false} axisLine={false} width={48} tickFormatter={(v: number) => compactINR(v)} />
             <Tooltip content={<Tip<TrendPoint>>{(d) => <><p className="font-semibold">Day {d.day}</p>{d.current !== null && <p className="money">{dateLabel(d.date)}: {formatINR(d.current)}</p>}{hasPrevious && d.previous !== null && d.previousDate && <p className="money text-mute">{dateLabel(d.previousDate)}: {formatINR(d.previous)}</p>}</>}</Tip>} />
-            {hasPrevious && <Line dataKey="previous" name="Previous period" stroke="#9AA3AE" strokeWidth={2} strokeDasharray="5 4" dot={false} isAnimationActive={false} connectNulls={false} />}
+            {hasPrevious && <Line dataKey="previous" name="Previous period" stroke="#5D6F86" strokeWidth={2} strokeDasharray="5 4" dot={false} isAnimationActive={false} connectNulls={false} />}
             <Line dataKey="current" name="This period" stroke={SPEND} strokeWidth={2} dot={false} activeDot={{ r: 4, stroke: SURFACE, strokeWidth: 2 }} isAnimationActive={false} connectNulls={false} />
           </LineChart>
         </ResponsiveContainer>
       </div>
       <figcaption className="mt-2 flex flex-wrap gap-x-5 gap-y-1 text-xs text-mute">
         <span><Swatch color={SPEND} /> <span className="ml-1">This period</span></span>
-        {hasPrevious && <span><Swatch color="#9AA3AE" dashed /> <span className="ml-1">Previous period</span></span>}
+        {hasPrevious && <span><Swatch color="#5D6F86" dashed /> <span className="ml-1">Previous period</span></span>}
       </figcaption>
       <table className="sr-only">
         <caption>Running total of spending</caption>

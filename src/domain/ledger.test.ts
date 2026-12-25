@@ -55,11 +55,8 @@ describe('double entry is always balanced', () => {
     tx({ type: 'investment_redemption', detail: { costBasis: rupees(10000) } }, 8000),
     tx({ type: 'investment_return' }, 300),
     tx({ type: 'refund', categoryId: 'cat_shopping' }, 250),
-    tx({ type: 'liability_create', liabilityId: 'personal' }, 5000),
-    tx({ type: 'liability_repay', liabilityId: 'personal' }, 2000),
     tx({ type: 'adjustment', pool: 'cash' }, -40),
     tx({ type: 'opening', pool: 'bank' }, 10),
-    tx({ type: 'opening', liabilityId: 'loan' }, 5000),
   ];
   it.each(samples.map((s) => [s.type, s] as const))('%s sums to zero', (_type, t) => {
     const postings = postingsFor(t);
@@ -90,7 +87,7 @@ describe('incomplete records (AC-01)', () => {
   it('skips deleted, pending and reserved records', () => {
     expect(exclusionReason(tx({ type: 'expense', deletedAt: 5 }, 100))).toBe('Deleted');
     expect(exclusionReason(tx({ type: 'income', status: 'pending' }, 100))).toBe('Not confirmed yet');
-    expect(exclusionReason(tx({ type: 'investment_contribution', status: 'reserved' }, 100))).toMatch(/reserved/);
+    expect(exclusionReason(tx({ type: 'investment_contribution', status: 'reserved' }, 100))).toMatch(/blocked/);
   });
 
   it('rejects genuinely wrong values', () => {
@@ -119,8 +116,8 @@ describe('transfers (AC-08)', () => {
   });
 });
 
-describe('borrowing and repayment (AC-09)', () => {
-  it('borrowing raises assets and liabilities equally and is not income', () => {
+describe('borrowing and repayment', () => {
+  it('borrowing raises assets and debts equally and is not income', () => {
     const base = [open('bank', 1000)];
     const before = netWorth(buildLedger(base));
     const ledger = buildLedger([...base, tx({ type: 'liability_create', liabilityId: 'personal' }, 5000)]);
@@ -143,8 +140,8 @@ describe('borrowing and repayment (AC-09)', () => {
   });
 });
 
-describe('credit card (AC-10)', () => {
-  it('a purchase is one expense plus a liability; the bill payment is not a second expense', () => {
+describe('credit card', () => {
+  it('a purchase is one expense plus a debt; the bill payment is not a second expense', () => {
     const base = [open('bank', 20000)];
     const purchase = tx({ type: 'expense', categoryId: 'cat_shopping', paymentMethod: 'credit_card' }, 3000);
     const afterPurchase = buildLedger([...base, purchase]);
@@ -156,6 +153,14 @@ describe('credit card (AC-10)', () => {
     expect(poolBalances(afterPayment).bank).toBe(rupees(17000));
     expect(liabilityBalances(afterPayment).credit_card).toBe(0);
     expect(summarizePeriod(afterPayment, '2026-12-01', '2026-12-31').consumption).toBe(rupees(3000));
+  });
+
+  it('an opening debt counts against net worth, not as spending', () => {
+    const ledger = buildLedger([open('bank', 25000), open('savings', 40000), tx({ type: 'opening', liabilityId: 'credit_card' }, 5000), tx({ type: 'opening', liabilityId: 'loan' }, 5000)]);
+    const nw = netWorth(ledger);
+    expect(nw.totalAssets).toBe(rupees(65000));
+    expect(nw.totalLiabilities).toBe(rupees(10000));
+    expect(nw.netWorth).toBe(rupees(55000));
   });
 });
 
@@ -215,26 +220,16 @@ describe('investments (AC-07, AC-11)', () => {
 });
 
 describe('net worth (AC-12)', () => {
-  it('equals assets minus liabilities (spec 13 example)', () => {
-    const ledger = buildLedger([
-      open('bank', 25000),
-      open('cash', 3000),
-      open('savings', 40000),
-      open('investments', 60000),
-      tx({ type: 'opening', liabilityId: 'credit_card' }, 5000),
-      tx({ type: 'opening', liabilityId: 'loan' }, 5000),
-    ]);
-    const nw = netWorth(ledger);
-    expect(nw.totalAssets).toBe(rupees(128000));
-    expect(nw.totalLiabilities).toBe(rupees(10000));
-    expect(nw.netWorth).toBe(rupees(118000));
+  it('is the total of the four pools', () => {
+    const ledger = buildLedger([open('bank', 25000), open('cash', 3000), open('savings', 40000), open('investments', 60000)]);
+    expect(netWorth(ledger).netWorth).toBe(rupees(128000));
   });
 
   it('uses current market value for investments, without treating the gain as income', () => {
     const ledger = buildLedger([open('bank', 5000), tx({ type: 'investment_contribution' }, 20000)]);
     const nw = netWorth(ledger, { investmentsValue: rupees(23000) });
     expect(nw.pools.investments).toBe(rupees(23000));
-    expect(nw.totalAssets).toBe(rupees(5000 - 20000 + 23000));
+    expect(nw.netWorth).toBe(rupees(5000 - 20000 + 23000));
     expect(summarizePeriod(ledger, '2026-12-01', '2026-12-31').income).toBe(0);
   });
 

@@ -3,49 +3,64 @@
 A private money manager that works offline and syncs to your own cloud database.
 Built as an installable web app (PWA) for your phone and laptop.
 
-**Status: all 6 phases built.** See [What it does](#what-it-does).
+**Status: version 1.1.** All six phases are built, plus the redesign and the changes in the business-analysis document (salary-first Home, categories with subcategories, in-place flip cards, two calendar views, a full IPO workflow and a Subscription category). See [What it does](#what-it-does).
 
 ---
 
 ## What it does
 
 **Profiles and safety**
-- **Two profiles that never mix.** The app opens on made-up sample data. Real records live in a separate database on your device and a separate store in the cloud.
+- **Two profiles that never mix.** The app opens on made-up sample data: a ₹7,000 salary, ₹1,200 of savings, three ₹10 expenses and one ₹10 IPO, every one labelled *Demo Data*, with no investments and no money owed. Resetting sample data never touches real records. Real records live in a separate database on your device and a separate store in the cloud.
 - **Discreet switch to Real mode.** Tap the logo, type your secret. Every wrong entry gets the same answer. **Five quick taps** anywhere switch back to sample data.
 - **Real mode ends at midnight** (your device's local midnight). The cloud database refuses that device after midnight too.
 - **Works offline.** Everything is saved on the device first and sent to the cloud when you are online. The header shows what is waiting.
 
 **Everyday money**
-- **Expenses and income** with a short form and an *Additional details* section: notes, split across categories, one picture (JPG, PNG or WebP up to 5 MB) or a link, payment method (UPI, Card, Credit card, Cash, Bank, Other), and the pool the money came from.
-- **Flip-card details.** Open any entry to see a summary; flip it for every filled field and the full change history. Edit, duplicate, refund or delete (with undo).
+- **Salary-first Home.** Monthly salary, spent from salary and remaining salary at the top. Expenses are paid from *Salary* by default. Money blocked for IPO applications is shown separately and is never counted as spending.
+- **Expenses and income** with a short form: shop or place, category, subcategory, what you bought, amount and date. *Split into several items* gives every line its own category, subcategory, item and amount, and the lines must add up to the total. An *Additional details* section holds notes, one picture (JPG, PNG or WebP up to 5 MB) or a link, payment method (UPI, Card, Credit card, Cash, Bank, Other) and the pool the money came from.
+- **Categories:** Food & Drinks, Packed Food, Grocery, Transport, Sports, Health, Subscription, Shopping and Other (plus a few more you can switch off). Each has subcategories you can edit in Settings, and new ones can be typed while adding an expense.
+- **Flip cards.** Every entry is a fixed-size card. Tap anywhere to turn it over in place; the back shows the particulars, payment details and history, with Edit, Duplicate, Refund and Delete. Those buttons exist only on the back, and pressing one never turns the card.
 - **Search and filters** (text, type, category, payment, pool, funding source, date range, amount range, has picture). They live in the address, so a filtered view can be bookmarked.
-- **Calendar** with Bars and Classic views, a month picker, today outlined in gold and no-spend streak dots. Tap a day to see it or add an entry on it.
+- **Calendar** with two views of the same entries. *Classic* is the month grid. *Date list* has a collapsible bar per date (weekday, date, total) with a **+** to add an entry on that date, and an option to show dates with no transactions.
 - **Back-dated entries work everywhere.** Salary, Previous Savings and budgets recalculate.
 
-**Pools, budgets and debts**
+**Pools and budgets**
 - **Pools:** Bank, Cash, Savings, Investments. Transfers between them are never income or spending. Opening balances are editable. **Adjustments** need a reason and are kept in the history.
 - **Salary by calendar month,** with a "this salary is for" month. Leftover salary is shown as Previous Savings (a calculated tag, not a pool).
 - **Budgets** per category with an alert at 100%.
-- **Debts and credit cards:** borrowing, repayments, card spending and bill payments, each with a balance. A card purchase is the expense; paying the bill is not a second one.
 - **Refunds** are linked to the original expense. Partial refunds are fine.
 - **Net worth** over time, with unrealised investment gains shown separately from income.
 
 **Investments**
 - Stocks, mutual funds and SIPs with **weighted-average cost**, sell charges, realised and unrealised gains, and manual price updates.
-- **IPOs:** the money is *Reserved* while you wait. If allotted, it becomes an investment at the allotted cost; if not, it is released.
+- **IPOs** (their own page): apply with company, date, shares, issue price, amount blocked, lot size, broker and reference. The allotment is due **4 days after applying** and the app counts down and then asks *Did you receive the allotment?* If **allotted**, choose hold or sell on a date; the allotted cost leaves your bank and the shares become a holding. If **not allotted**, the money stays blocked until you confirm the refund arrived. Sell all or some of the shares, with every charge itemised (DP, brokerage, STT, exchange, GST, stamp duty, other), and see gross and net profit or loss. Status runs Applied, Allotment pending, Allotted or Not allotted, Refund pending, Refunded, Holding, Sell scheduled, Partially sold, Sold.
+- **Subscription is a category**, with subcategories (Streaming, Music, Apps, Cloud storage, News). Add a subscription payment like any expense. For a monthly or yearly one, make it a repeating entry under **Repeating** so it is added for you each time.
+- **Debts:** the Debts page lists what you owe (a credit card, a loan, money borrowed from people). *Borrow* adds money to a pool and to the debt, *Repay* lowers both, and neither counts as income or spending. A purchase paid by credit card is an ordinary expense that adds to the card's debt. Net worth is what you hold minus what you owe.
 
 **Planning**
 - **Planner** with List, Board and Calendar views, goals with progress, and "Mark as bought" which records the expense.
 - **Repeating entries:** bills and salary-like items are created as *pending* on their due date for you to confirm or skip. Missed periods are caught up.
 - **No-spend days** are detected automatically.
 - **Reflection:** a month after any purchase of ₹1,000 or more (changeable), the app asks whether it was worth it.
-- **Notification bell** inside the app. There are no push notifications.
+- **Notification bell** inside the app, including IPO allotment and refund questions, and sell reminders. There are no push notifications.
 
 **Reports and data**
 - **Home dashboard** with period choice, category chart, money in versus spending, running spend against the previous period, and short plain-language observations.
-- **Reports** with filters and **CSV, Excel and PDF** downloads. PDFs use "Rs." because the built-in PDF font has no rupee sign.
+- **Compare what you bought** (in Reports): group the period's spending by subcategory, shop, item or category, with filters. For example, burgers by shop shows Burger King against McDonald's; a Zepto order split into chocolates and groceries counts each part where it belongs.
+- **Reports** with filters and **CSV, Excel and PDF** downloads (including subcategory and item columns). PDFs use "Rs." because the built-in PDF font has no rupee sign.
 - **Backup** (everything, including pictures, as one file) and **Restore.** Restore only adds and updates; it never deletes. Anything it replaces is kept in that record's history. A Real backup can only be restored in Real mode, and a Sample one in Sample mode.
 - **Trash** keeps deleted entries for 30 days. **Settings** also has a categories manager, notification choices, a time-zone override and an on-device error log you can copy if something misbehaves.
+
+## Updating an existing install (from version 1.0)
+
+1. **Cloud database, once:** open Supabase, **SQL Editor**, paste all of `supabase/schema.sql`, press **Run**. It is safe to run again. This adds the `ipos` collection; without it IPO applications will not sync.
+2. Copy the new files over your project folder (keep your `.git` folder and your `.env.local` file), then commit and push as usual. GitHub rebuilds the site.
+3. Open the site and accept the "A new version is ready" prompt.
+4. **Your version 1.0 data is kept.** Entries, categories, budgets, investments, planner items, repeating entries and debts all stay on the device (and in the cloud) and show as before. Credit-card purchases still add to the card's debt until you pay the bill.
+
+## Adding earlier months from a file
+
+**Settings → Backup and restore → Restore from a file** adds the entries in a backup file to the profile you are in (Real or sample). It only adds what is missing, never deletes, and can be run twice without making duplicates. In Real mode the added entries are queued and uploaded to your cloud database like any other entry. The file stays on your computer, so keep personal files like this out of the GitHub folder.
 
 ## Run it on your computer
 
@@ -171,12 +186,13 @@ Every later `git push` to `main` redeploys. The tests run first, and a failing t
 |---|---|---|
 | 1 | Foundation: money engine, Sample/Real, five-tap, midnight expiry, offline, sync, PWA, cloud schema | Done |
 | 2 | Forms, flip-card details, search and filters, calendar, pictures | Done |
-| 3 | Pools, transfers, adjustments, budgets, debts and cards, refunds, net worth | Done |
-| 4 | Investments: IPO life cycle, stocks, funds, SIPs, sale accounting | Done |
+| 3 | Pools, transfers, adjustments, budgets, refunds, net worth | Done |
+| 4 | Investments: stocks, funds, SIPs, sale accounting | Done |
 | 5 | Planner, goals, repeating entries, no-spend days, reflection, in-app notices | Done |
 | 6 | Dashboard, reports, CSV/Excel/PDF, backup and restore, hardening | Done |
+| 7 | Redesign, categories and splits, flip cards, calendar views, IPO workflow, Subscription category, Debts kept | Done |
 
-Decisions already made and built in: money in whole paise; weighted-average cost for investments; a credit-card purchase is the expense and the later bill payment is not; credit cards are their own payment method; refunds link to the expense they reverse; sample data is never synced.
+Decisions already made and built in: money in whole paise; weighted-average cost for investments; debts are tracked on the Debts page (borrowing and repaying never count as income or spending, and a credit-card purchase is an expense that adds to the card's debt until the bill is paid); IPO application money is shown as blocked and only leaves the bank when shares are allotted; refunds link to the expense they reverse; sample data is never synced.
 
 ---
 
@@ -192,6 +208,6 @@ src/export/     CSV, Excel and PDF writers (no libraries beyond a small zip tool
 supabase/       schema.sql (tables, row-level security, device sessions, private bucket)
 ```
 
-`src/data/actions.ts` holds the multi-record operations (refunds, IPO allotment, repeating entries, planner purchases) and `src/data/backup.ts` the backup format.
+`src/data/actions.ts` holds the multi-record operations (refunds, repeating entries, planner purchases), `src/data/ipoActions.ts` the IPO workflow and `src/data/backup.ts` the backup format.
 
 Commands: `npm run dev`, `npm test`, `npm run typecheck`, `npm run build`, `npm run access:setup`.

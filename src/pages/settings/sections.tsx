@@ -24,7 +24,7 @@ export function Section({ title, children }: { title: string; children: ReactNod
 
 // ---- Categories ---------------------------------------------------------------------------------
 
-const PALETTE = ['#F2A65A', '#E16B72', '#D6B56D', '#35C98A', '#4FB3BF', '#8B7CF6', '#C97BC4', '#9AA3AE'];
+const PALETTE = ['#F2A65A', '#D94B4B', '#1272B8', '#10A875', '#4FB3BF', '#8B7CF6', '#C97BC4', '#5D6F86'];
 
 export function CategoriesSection() {
   const books = useBooks();
@@ -33,14 +33,14 @@ export function CategoriesSection() {
 
   const group = (kind: 'expense' | 'income') => (
     <div>
-      <div className="mb-2 flex items-center justify-between"><h3 className="text-sm text-mute">{kind === 'expense' ? 'Expense categories' : 'Income categories'}</h3><button type="button" className="inline-flex items-center gap-1 text-sm text-gold" onClick={() => setEditing(kind)}><Plus size={14} aria-hidden /> Add</button></div>
+      <div className="mb-2 flex items-center justify-between"><h3 className="text-sm text-mute">{kind === 'expense' ? 'Expense categories' : 'Income categories'}</h3><button type="button" className="inline-flex items-center gap-1 text-sm text-brand" onClick={() => setEditing(kind)}><Plus size={14} aria-hidden /> Add</button></div>
       <ul className="divide-y divide-hairline rounded-xl border border-hairline">
         {books.categories.filter((c) => c.kind === kind).map((c) => {
           const Icon = iconFor(c.icon);
           return (
             <li key={c.id} className="flex items-center gap-3 px-3 py-2.5 text-sm">
               <span className="grid size-8 place-items-center rounded-lg" style={{ background: `${c.color}22`, color: c.color }} aria-hidden><Icon size={16} /></span>
-              <span className={`flex-1 ${c.disabled ? 'text-mute line-through' : ''}`}>{c.name}</span>
+              <span className={`min-w-0 flex-1 ${c.disabled ? 'text-mute line-through' : ''}`}>{c.name}{c.subs && c.subs.length > 0 && <span className="block truncate text-xs text-mute">{c.subs.join(', ')}</span>}</span>
               <button type="button" className="text-xs text-mute hover:text-ink" onClick={() => setEditing(c)}>Edit</button>
               <button type="button" className="text-xs text-mute hover:text-ink" onClick={() => repo && void repo.updateCategory(c.id, { disabled: !c.disabled })}>{c.disabled ? 'Enable' : 'Hide'}</button>
             </li>
@@ -67,6 +67,7 @@ function CategoryForm({ target, onClose }: { target: Category | 'expense' | 'inc
   const [name, setName] = useState(existing?.name ?? '');
   const [color, setColor] = useState(existing?.color ?? PALETTE[0]);
   const [icon, setIcon] = useState(existing?.icon ?? 'shapes');
+  const [subsText, setSubsText] = useState((existing?.subs ?? []).join(', '));
   const [error, setError] = useState('');
   return (
     <Modal open title={existing ? 'Edit category' : 'New category'} onClose={onClose}>
@@ -76,15 +77,17 @@ function CategoryForm({ target, onClose }: { target: Category | 'expense' | 'inc
           e.preventDefault();
           if (!repo) return;
           if (!name.trim()) return setError('Give the category a name.');
-          if (existing) await repo.updateCategory(existing.id, { name: name.trim(), color, icon });
-          else await repo.addCategory({ name: name.trim(), kind, color, icon });
+          const subs = [...new Map(subsText.split(',').map((x) => x.trim()).filter(Boolean).map((x) => [x.toLowerCase(), x] as [string, string])).values()];
+          if (existing) await repo.updateCategory(existing.id, { name: name.trim(), color, icon, subs });
+          else await repo.addCategory({ name: name.trim(), kind, color, icon, subs });
           toast('Saved');
           onClose();
         }}
       >
         <Field label="Name" error={error}>{(id) => <input id={id} className="field" autoFocus value={name} onChange={(e) => { setName(e.target.value); setError(''); }} />}</Field>
+        {kind === 'expense' && <Field label="Subcategories" hint="Separate with commas, like Burgers, Pizza, Frankies. You can also type a new one while adding an expense.">{(id) => <textarea id={id} className="field" rows={2} value={subsText} onChange={(e) => setSubsText(e.target.value)} />}</Field>}
         <fieldset><legend className="mb-2 text-sm text-mute">Colour</legend><div className="flex flex-wrap gap-2">{PALETTE.map((c) => <button key={c} type="button" aria-label={c} aria-pressed={c === color} onClick={() => setColor(c)} className={`size-8 rounded-full border-2 ${c === color ? 'border-ink' : 'border-transparent'}`} style={{ background: c }} />)}</div></fieldset>
-        <fieldset><legend className="mb-2 text-sm text-mute">Icon</legend><div className="flex flex-wrap gap-2">{ICON_KEYS.map((k) => { const I = iconFor(k); return <button key={k} type="button" aria-label={k} aria-pressed={k === icon} onClick={() => setIcon(k)} className={`grid size-9 place-items-center rounded-lg border ${k === icon ? 'border-gold text-gold' : 'border-hairline text-mute'}`}><I size={17} /></button>; })}</div></fieldset>
+        <fieldset><legend className="mb-2 text-sm text-mute">Icon</legend><div className="flex flex-wrap gap-2">{ICON_KEYS.map((k) => { const I = iconFor(k); return <button key={k} type="button" aria-label={k} aria-pressed={k === icon} onClick={() => setIcon(k)} className={`grid size-9 place-items-center rounded-lg border ${k === icon ? 'border-brand text-brand' : 'border-hairline text-mute'}`}><I size={17} /></button>; })}</div></fieldset>
         <div className="flex justify-end gap-2"><button type="button" className="btn-quiet" onClick={onClose}>Cancel</button><button type="submit" className="btn-primary">Save</button></div>
       </form>
     </Modal>
@@ -124,7 +127,7 @@ export function TrashSection() {
           {items.map((t) => (
             <li key={t.id} className="flex items-center gap-3 px-3 py-2.5 text-sm">
               <span className="min-w-0 flex-1"><span className="block truncate">{cardTitle(t, t.categoryId ? books.categoryById.get(t.categoryId) : undefined)}</span><span className="text-xs text-mute">{dateLabel(t.date)}{t.amount !== null ? ` · ${formatINR(Math.abs(t.amount))}` : ''}</span></span>
-              <button type="button" className="inline-flex items-center gap-1 text-gold" onClick={() => repo && void repo.restoreTransaction(t.id).then(() => toast('Restored'))}><RotateCcw size={14} aria-hidden /> Restore</button>
+              <button type="button" className="inline-flex items-center gap-1 text-brand" onClick={() => repo && void repo.restoreTransaction(t.id).then(() => toast('Restored'))}><RotateCcw size={14} aria-hidden /> Restore</button>
             </li>
           ))}
         </ul>

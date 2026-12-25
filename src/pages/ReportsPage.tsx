@@ -12,11 +12,12 @@ import { buildPdf } from '../export/pdf';
 import { reportWorkbook } from '../export/xlsx';
 import { useBooks, useToday } from '../hooks/useBooks';
 import { useApp } from '../state';
+import { Compare } from './reports/Compare';
 import { Chip, EmptyState, Field, PageHeader, Panel, Segmented, Stat } from '../ui/kit';
 import { toast } from '../ui/Toast';
 import { PERIOD_OPTIONS, normalizeRange, resolvePeriod, type PeriodChoice } from './home/periods';
 
-const TYPES: TxType[] = ['expense', 'income', 'refund', 'investment_contribution', 'investment_redemption', 'investment_return', 'transfer', 'liability_create', 'liability_repay', 'adjustment'];
+const TYPES: TxType[] = ['expense', 'income', 'refund', 'investment_contribution', 'investment_redemption', 'investment_return', 'transfer', 'adjustment'];
 const PREVIEW_ROWS = 100;
 
 const toggle = <T,>(list: T[], v: T): T[] => (list.includes(v) ? list.filter((x) => x !== v) : [...list, v]);
@@ -91,7 +92,7 @@ export function ReportsPage() {
           </>
         }
       />
-      {sample && <p className="rounded-xl bg-violet/10 px-4 py-3 text-sm text-violet">This report is made from sample data. Nothing in it is real.</p>}
+      {sample && <p className="rounded-xl bg-orange-100 px-4 py-3 text-sm text-orange-700">This report is made from sample data. Nothing in it is real.</p>}
 
       <Panel title="What to include">
         <div className="space-y-5">
@@ -120,11 +121,13 @@ export function ReportsPage() {
         </div>
       </Panel>
 
+      <Compare entries={entries} periodLabel={period.label} />
+
       <dl className="grid grid-cols-2 gap-4 sm:grid-cols-4">
         <Stat label="Entries" value={String(table.totals.count)} />
-        <Stat label="Money in" value={table.totals.income} tone="#35C98A" />
+        <Stat label="Money in" value={table.totals.income} tone="#10A875" />
         <Stat label="Spending" value={table.totals.spent} />
-        <Stat label="Invested" value={table.totals.invested} tone="#D6B56D" />
+        <Stat label="Invested" value={table.totals.invested} tone="#1272B8" />
       </dl>
 
       {entries.length === 0 ? (

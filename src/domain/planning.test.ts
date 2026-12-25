@@ -54,8 +54,8 @@ describe('refunds', () => {
     expect(refundableAmount(expense, [expense, { ...refund(1000), deletedAt: 1 }])).toBe(rupees(3000));
   });
   it('the draft points at the expense and goes back where the money came from', () => {
-    const d = refundDraft({ ...expense, paymentMethod: 'credit_card', liabilityId: 'credit_card' }, rupees(500), '2026-12-02', '10:00');
-    expect(d).toMatchObject({ linkedId: expense.id, categoryId: 'shop', liabilityId: 'credit_card', paymentMethod: 'credit_card' });
+    const d = refundDraft({ ...expense, paymentMethod: 'credit_card' }, rupees(500), '2026-12-02', '10:00');
+    expect(d).toMatchObject({ linkedId: expense.id, categoryId: 'shop', paymentMethod: 'credit_card' });
   });
 });
 

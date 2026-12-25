@@ -8,11 +8,11 @@ import { Panel } from './kit';
 import { buildNoSpend, type CellState } from './notices/strip';
 
 const CELL: Record<CellState, string> = {
-  streak: 'bg-gold',
+  streak: 'bg-reward',
   quiet: 'bg-mute/45',
   spent: 'border border-hairline bg-transparent',
   before: 'bg-transparent opacity-30 border border-dashed border-hairline',
-  today: 'border border-dashed border-gold bg-transparent',
+  today: 'border border-dashed border-brand bg-transparent',
 };
 
 /** Days with nothing spent, and the runs they form. Detected automatically; a tap lets you overrule a day. */
@@ -36,7 +36,7 @@ export function NoSpendCard() {
       <dl className="grid grid-cols-3 gap-4">
         <div>
           <dt className="text-xs text-mute">Current streak</dt>
-          <dd className="money mt-1 text-xl" style={{ color: model.current >= 3 ? '#D6B56D' : undefined }}>{streakText}</dd>
+          <dd className="money mt-1 text-xl" style={{ color: model.current >= 3 ? '#B8860B' : undefined }}>{streakText}</dd>
         </div>
         <div>
           <dt className="text-xs text-mute">Longest</dt>
@@ -60,7 +60,7 @@ export function NoSpendCard() {
         ))}
       </ul>
       <p className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-xs text-mute">
-        <span><span className="mr-1.5 inline-block size-2 rounded-sm bg-gold" />3 or more in a row</span>
+        <span><span className="mr-1.5 inline-block size-2 rounded-sm bg-reward" />3 or more in a row</span>
         <span><span className="mr-1.5 inline-block size-2 rounded-sm bg-mute/45" />No spending</span>
         <span><span className="mr-1.5 inline-block size-2 rounded-sm border border-hairline" />Spent</span>
       </p>

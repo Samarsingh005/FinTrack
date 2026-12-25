@@ -3,8 +3,9 @@ import { useEffect, useMemo, useState } from 'react';
 import { deviceTimeZone, localDateOf } from '../domain/dates';
 import { resolveInvestmentTxs } from '../domain/investments';
 import { buildLedger, type Posted } from '../domain/ledger';
-import type { Budget, Category, DayFlag, Investment, Liability, NoticeState, PlannerItem, RecurringTemplate, Settings, Transaction, Valuation } from '../domain/types';
+import type { Budget, Category, DayFlag, Investment, Ipo, Liability, NoticeState, PlannerItem, RecurringTemplate, Settings, Transaction, Valuation } from '../domain/types';
 import type { FinanceDB } from '../data/db';
+import { TYPE_LOOK } from '../ui/look';
 import { useApp } from '../state';
 
 export interface Books {
@@ -24,6 +25,7 @@ export interface Books {
   liabilityById: Map<string, Liability>;
   investments: Investment[];
   investmentById: Map<string, Investment>;
+  ipos: Ipo[];
   valuations: Valuation[];
   planner: PlannerItem[];
   recurring: RecurringTemplate[];
@@ -35,20 +37,23 @@ const EMPTY: never[] = [];
 const alive = <T extends { deletedAt?: number | null }>(list: T[]): T[] => list.filter((r) => !r.deletedAt);
 
 async function readAll(db: FinanceDB) {
-  const [txs, categories, settings, budgets, liabilities, investments, valuations, planner, recurring, dayflags, notices] = await Promise.all([
+  const [txs, categories, settings, budgets, liabilities, investments, ipos, valuations, planner, recurring, dayflags, notices] = await Promise.all([
     db.transactions.toArray(),
     db.categories.orderBy('sort').toArray(),
     db.settings.get('app'),
     db.budgets.toArray(),
     db.liabilities.toArray(),
     db.investments.toArray(),
+    db.ipos.toArray(),
     db.valuations.toArray(),
     db.planner.toArray(),
     db.recurring.toArray(),
     db.dayflags.toArray(),
     db.notices.toArray(),
   ]);
-  return { txs, categories, settings, budgets, liabilities, investments, valuations, planner, recurring, dayflags, notices };
+  // A record of a kind this version doesn't know is ignored, not deleted.
+  const known = new Set(Object.keys(TYPE_LOOK));
+  return { txs: txs.filter((t) => known.has(t.type)), categories, settings, budgets, liabilities, investments, ipos, valuations, planner, recurring, dayflags, notices };
 }
 
 /** Live view of the books for whichever mode is open. Re-runs automatically whenever the database changes. */
@@ -60,13 +65,13 @@ export function useBooks(): Books {
     if (!raw) {
       return {
         loading: true, txs: EMPTY, visible: EMPTY, deleted: EMPTY, ledger: EMPTY, categories: EMPTY, categoryById: new Map(), settings: undefined,
-        budgets: EMPTY, liabilities: EMPTY, liabilityById: new Map(), investments: EMPTY, investmentById: new Map(), valuations: EMPTY, planner: EMPTY,
+        budgets: EMPTY, liabilities: EMPTY, liabilityById: new Map(), investments: EMPTY, investmentById: new Map(), ipos: EMPTY, valuations: EMPTY, planner: EMPTY,
         recurring: EMPTY, dayflags: EMPTY, notices: EMPTY,
       };
     }
     const visible = resolveInvestmentTxs(alive(raw.txs));
-    const liabilities = alive(raw.liabilities);
     const investments = alive(raw.investments);
+    const liabilities = alive(raw.liabilities);
     return {
       loading: false,
       txs: raw.txs,
@@ -81,6 +86,7 @@ export function useBooks(): Books {
       liabilityById: new Map(liabilities.map((l) => [l.id, l])),
       investments,
       investmentById: new Map(investments.map((i) => [i.id, i])),
+      ipos: alive(raw.ipos),
       valuations: alive(raw.valuations),
       planner: alive(raw.planner),
       recurring: alive(raw.recurring),

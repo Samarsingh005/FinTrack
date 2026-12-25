@@ -1,10 +1,10 @@
-/** Two nested gold diamonds around an emerald point: the same mark as the app icon. */
+/** Three rising bars: the same mark as the app icon. White and light blue on the blue frame, orange for the last. */
 export function Logo({ size = 28 }: { size?: number }) {
   return (
     <svg width={size} height={size} viewBox="0 0 32 32" fill="none" aria-hidden>
-      <path d="M16 3 29 16 16 29 3 16Z" stroke="#D6B56D" strokeWidth="1.5" strokeLinejoin="round" />
-      <path d="M16 9 23 16 16 23 9 16Z" stroke="#D6B56D" strokeWidth="1" strokeLinejoin="round" opacity="0.7" />
-      <circle cx="16" cy="16" r="2.4" fill="#35C98A" />
+      <rect x="5" y="15" width="6" height="11" rx="2" fill="#8DD0F2" />
+      <rect x="13" y="10" width="6" height="16" rx="2" fill="#FFFFFF" />
+      <rect x="21" y="4" width="6" height="22" rx="2" fill="#F07820" />
     </svg>
   );
 }

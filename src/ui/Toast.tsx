@@ -36,7 +36,7 @@ function Item({ item }: { item: ToastItem }) {
       {item.action && (
         <button
           type="button"
-          className="font-semibold text-gold hover:underline"
+          className="font-semibold text-brand hover:underline"
           onClick={() => {
             item.action?.run();
             dismiss(item.id);

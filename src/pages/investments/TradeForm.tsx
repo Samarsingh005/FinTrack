@@ -160,7 +160,7 @@ function Form({ mode, investment, txs, editing, onClose }: Props) {
         <dl className="grid grid-cols-3 gap-3 rounded-xl bg-elevated px-4 py-3 text-sm">
           <div><dt className="text-xs text-mute">Cost of these units</dt><dd className="money mt-0.5">{formatINR(preview.costBasis)}</dd></div>
           <div><dt className="text-xs text-mute">You receive</dt><dd className="money mt-0.5">{formatINR(preview.received)}</dd></div>
-          <div><dt className="text-xs text-mute">{gain < 0 ? 'Loss' : 'Profit'}</dt><dd className="money mt-0.5" style={{ color: gain < 0 ? '#E16B72' : '#35C98A' }}>{formatINR(Math.abs(gain))}</dd></div>
+          <div><dt className="text-xs text-mute">{gain < 0 ? 'Loss' : 'Profit'}</dt><dd className="money mt-0.5" style={{ color: gain < 0 ? '#D94B4B' : '#10A875' }}>{formatINR(Math.abs(gain))}</dd></div>
         </dl>
       ) : null}
 

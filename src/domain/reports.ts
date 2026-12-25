@@ -147,8 +147,6 @@ export function buildInsights(input: {
 export interface NetWorthPoint {
   month: string;
   netWorth: Paise;
-  assets: Paise;
-  liabilities: Paise;
 }
 
 /** Net worth at the end of each month (or today, for the current one). Investments at the latest known price on that date. */
@@ -161,7 +159,7 @@ export function netWorthSeries(txs: Transaction[], investments: Investment[], va
     const asOf = end > today ? today : end;
     const value = investmentsPoolValue(ledger, investments, resolved, valuations, asOf);
     const nw = netWorth(ledger, { asOf, investmentsValue: value });
-    return { month, netWorth: nw.netWorth, assets: nw.totalAssets, liabilities: nw.totalLiabilities };
+    return { month, netWorth: nw.netWorth };
   });
 }
 
@@ -173,6 +171,8 @@ export const REPORT_COLUMNS = [
   { key: 'type', label: 'Type' },
   { key: 'title', label: 'Title' },
   { key: 'category', label: 'Category' },
+  { key: 'subcategory', label: 'Subcategory' },
+  { key: 'item', label: 'Item bought' },
   { key: 'amount', label: 'Amount (INR)' },
   { key: 'method', label: 'Payment method' },
   { key: 'pool', label: 'Pool' },
@@ -184,7 +184,7 @@ export const REPORT_COLUMNS = [
 export type ReportColumn = (typeof REPORT_COLUMNS)[number]['key'];
 
 /** Ids, picture references and notes are not in a report unless the person asks for them. */
-export const DEFAULT_REPORT_COLUMNS: ReportColumn[] = ['date', 'type', 'title', 'category', 'amount', 'method'];
+export const DEFAULT_REPORT_COLUMNS: ReportColumn[] = ['date', 'type', 'title', 'category', 'subcategory', 'item', 'amount', 'method'];
 
 export const TYPE_NAMES: Record<TxType, string> = {
   expense: 'Expense',
@@ -202,7 +202,7 @@ export const TYPE_NAMES: Record<TxType, string> = {
 
 const METHOD_NAMES: Record<string, string> = { upi: 'UPI', card: 'Debit card', credit_card: 'Credit card', cash: 'Cash', bank: 'Bank transfer', other: 'Other' };
 const POOL_NAMES: Record<string, string> = { bank: 'Bank', cash: 'Cash', savings: 'Savings', investments: 'Investments' };
-const FUNDING_NAMES: Record<string, string> = { current_salary: 'Current salary', previous_savings: 'Previous savings', investment_proceeds: 'Investment proceeds', ipo_proceeds: 'IPO proceeds', gift: 'Gift', other: 'Other' };
+const FUNDING_NAMES: Record<string, string> = { current_salary: 'Salary', previous_savings: 'Previous savings', investment_proceeds: 'Investment proceeds', ipo_proceeds: 'IPO proceeds', gift: 'Gift', other: 'Other' };
 
 export interface ReportTable {
   headers: string[];
@@ -223,6 +223,8 @@ export function buildReportTable(txs: Transaction[], categoryById: Map<string, C
         type: TYPE_NAMES[t.type],
         title: t.title ?? '',
         category: cats,
+        subcategory: t.splits && t.splits.length > 0 ? t.splits.map((x) => x.subcategory ?? '').filter(Boolean).join(' + ') : (t.subcategory ?? ''),
+        item: t.splits && t.splits.length > 0 ? t.splits.map((x) => x.title ?? '').filter(Boolean).join(' + ') : (t.particular ?? ''),
         amount: typeof t.amount === 'number' ? t.amount / 100 : '',
         method: t.paymentMethod ? METHOD_NAMES[t.paymentMethod] : '',
         pool: t.pool ? `${POOL_NAMES[t.pool]}${t.toPool ? ` → ${POOL_NAMES[t.toPool]}` : ''}` : '',

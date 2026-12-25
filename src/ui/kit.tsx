@@ -9,12 +9,16 @@ import { Modal } from './Modal';
 
 export function PageHeader({ title, subtitle, actions }: { title: string; subtitle?: ReactNode; actions?: ReactNode }) {
   return (
-    <header className="flex flex-wrap items-end justify-between gap-4">
-      <div className="min-w-0">
-        <h1 className="font-display text-3xl">{title}</h1>
-        {subtitle && <div className="mt-2 text-sm text-mute">{subtitle}</div>}
+    <header className="on-blue relative overflow-hidden rounded-3xl px-5 py-5 text-white shadow-card md:px-7 md:py-6" style={{ backgroundImage: 'linear-gradient(135deg, #0B5798 0%, #0B3D70 55%, #082B52 100%)' }}>
+      <span aria-hidden className="pointer-events-none absolute -right-10 -top-12 h-40 w-40 rounded-full bg-blue-400/25 blur-2xl" />
+      <span aria-hidden className="pointer-events-none absolute -bottom-14 right-24 h-32 w-32 rounded-full bg-orange-600/20 blur-2xl" />
+      <div className="relative flex flex-wrap items-end justify-between gap-4">
+        <div className="min-w-0">
+          <h1 className="text-2xl font-semibold tracking-tight md:text-3xl">{title}</h1>
+          {subtitle && <div className="mt-1.5 text-sm text-blue-100/90 [&_.text-mute]:text-blue-100/80">{subtitle}</div>}
+        </div>
+        {actions && <div className="flex flex-wrap items-center gap-2 [&_[role=radiogroup]]:border-white/25 [&_[role=radiogroup]]:bg-white/10 [&_[role=radio]]:text-blue-100 [&_[role=radio]:hover]:text-white [&_[role=radio][aria-checked=true]]:bg-white [&_[role=radio][aria-checked=true]]:text-blue-950">{actions}</div>}
       </div>
-      {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
     </header>
   );
 }
@@ -36,7 +40,7 @@ export function Panel({ title, action, children, className = '' }: { title?: str
     <section className={`panel p-5 md:p-6 ${className}`}>
       {(title || action) && (
         <div className="mb-3 flex items-baseline justify-between gap-3">
-          {title && <h2 className="font-display text-xl">{title}</h2>}
+          {title && <h2 className="text-lg font-semibold tracking-tight">{title}</h2>}
           {action}
         </div>
       )}
@@ -135,7 +139,7 @@ export function Segmented<T extends string>({ value, onChange, options, label }:
 }
 
 export function Chip({ children, tone, onClick, active }: { children: ReactNode; tone?: string; onClick?: () => void; active?: boolean }) {
-  const cls = `inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-xs ${active ? 'border-gold/60 bg-gold/10 text-gold' : 'border-hairline text-mute'}`;
+  const cls = `inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-xs ${active ? 'border-brand/60 bg-brand/10 text-brand' : 'border-hairline text-mute'}`;
   return onClick ? (
     <button type="button" onClick={onClick} className={cls} aria-pressed={active}>
       {children}
@@ -150,12 +154,12 @@ export function Chip({ children, tone, onClick, active }: { children: ReactNode;
 /** ‹ December 2026 › */
 export function MonthSwitch({ month, onChange, onPick }: { month: string; onChange: (m: string) => void; onPick?: () => void }) {
   return (
-    <div className="flex items-center rounded-xl border border-hairline bg-surface">
+    <div className="flex items-center rounded-xl border border-hairline bg-surface text-ink">
       <button type="button" aria-label="Previous month" className="p-2.5 text-mute hover:text-ink" onClick={() => onChange(addMonths(month, -1))}>
         <ChevronLeft size={18} />
       </button>
       {onPick ? (
-        <button type="button" onClick={onPick} className="min-w-32 px-1 text-center text-sm font-medium hover:text-gold" aria-label={`${monthLabel(month)}. Pick a month`}>
+        <button type="button" onClick={onPick} className="min-w-32 px-1 text-center text-sm font-medium hover:text-brand" aria-label={`${monthLabel(month)}. Pick a month`}>
           {monthLabel(month)}
         </button>
       ) : (
