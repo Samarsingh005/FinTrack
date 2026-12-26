@@ -1,7 +1,7 @@
 import { Filter, Plus, Search, X } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { dateLabel, monthEnd, monthKeyOf, monthStart, weekdayShort } from '../domain/dates';
+import { dateLabel, monthEnd, monthKeyOf, monthStart } from '../domain/dates';
 import { activeFilterCount, applyFilter, emptyFilter, filterToParams, parseFilter, sortNewestFirst } from '../domain/filters';
 import { summarizePeriod } from '../domain/ledger';
 import { formatINR } from '../domain/money';
@@ -137,16 +137,12 @@ export function TransactionsPage({ kind }: { kind: 'expense' | 'income' | 'all' 
         </EmptyState>
       ) : (
         <>
-          {groups.map(([date, items]) => (
-            <section key={date} aria-label={dateLabel(date)}>
-              <h2 className="mb-3 text-sm text-mute">{weekdayShort(date)} {dateLabel(date)}</h2>
-              <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 2xl:grid-cols-5">
-                {items.map((tx) => (
-                  <TxCard key={tx.id} tx={tx} category={tx.categoryId ? books.categoryById.get(tx.categoryId) : undefined} />
-                ))}
-              </div>
-            </section>
-          ))}
+          {/* One flowing grid, newest first. Every card carries its own date, so there are no gaps between days. */}
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 2xl:grid-cols-5">
+            {groups.flatMap(([, items]) => items).map((tx) => (
+              <TxCard key={tx.id} tx={tx} category={tx.categoryId ? books.categoryById.get(tx.categoryId) : undefined} />
+            ))}
+          </div>
           {list.length > shown && (
             <div className="text-center">
               <button type="button" className="btn-quiet" onClick={() => setShown((n) => n + PAGE)}>Show more ({list.length - shown} left)</button>

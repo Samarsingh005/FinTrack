@@ -76,16 +76,12 @@ const GROUPS: { name: string; items: NavItem[] }[] = [
   },
 ];
 
-// Three tabs, the + button, then three more: the + sits exactly in the middle of the bar.
+// Two tabs, the + button, then one tab and More: the + sits exactly in the middle of the bar.
 const BOTTOM_LEFT: NavItem[] = [
   { to: '/', label: 'Home', icon: LayoutGrid },
   { to: '/expenses', label: 'Spend', icon: ArrowUpRight },
-  { to: '/calendar', label: 'Calendar', icon: CalendarDays },
 ];
-const BOTTOM_RIGHT: NavItem[] = [
-  { to: '/ipo', label: 'IPOs', icon: Rocket },
-  { to: '/pools', label: 'Pools', icon: Wallet },
-];
+const BOTTOM_RIGHT: NavItem[] = [{ to: '/calendar', label: 'Calendar', icon: CalendarDays }];
 const BOTTOM = [...BOTTOM_LEFT, ...BOTTOM_RIGHT];
 
 const linkBase = 'flex items-center gap-3 rounded-xl px-3 py-2 text-sm font-medium transition-colors';
@@ -168,14 +164,14 @@ export function Shell({ children }: { children: ReactNode }) {
         </div>
 
         {/* The content sits on a white sheet inside the blue frame. */}
-        <main key={mode} className="mode-swap mx-auto min-h-[70dvh] w-full max-w-6xl rounded-t-[28px] bg-obsidian px-4 pb-28 pt-5 text-ink shadow-lift md:mb-6 md:mr-6 md:rounded-[28px] md:px-8 md:pb-10 md:pt-7">
+        <main key={mode} className="mode-swap mx-auto min-h-[70dvh] w-full max-w-6xl rounded-t-[28px] bg-obsidian px-4 pb-28 pt-5 text-ink shadow-lift md:mb-6 md:mr-6 md:min-h-[calc(100dvh-6rem)] md:rounded-[28px] md:px-8 md:pb-10 md:pt-7">
           {children}
         </main>
       </div>
 
       {/* Mobile tab bar */}
       <nav aria-label="Main" className="safe-bottom fixed inset-x-0 bottom-0 z-30 bg-blue-950/95 backdrop-blur md:hidden">
-        <ul className="mx-auto grid max-w-xl grid-cols-7 items-stretch">
+        <ul className="mx-auto grid max-w-xl grid-cols-5 items-stretch">
           {BOTTOM_LEFT.map((i) => tab(i))}
           <li className="flex items-center justify-center">
             <button type="button" aria-label="Add entry" onClick={() => openForm()} className="-mt-7 grid size-12 place-items-center rounded-full bg-orange-600 text-blue-950 shadow-lift ring-4 ring-blue-950">

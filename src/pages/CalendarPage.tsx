@@ -189,8 +189,9 @@ export function CalendarPage() {
             const isOpen = openDates.has(d);
             return (
               <div key={d} className={`panel overflow-hidden ${d === today ? 'border-brand' : ''}`}>
-                <div className="flex items-center gap-1 bg-blue-100/60 pr-3">
+                <div className="flex items-center gap-1 bg-blue-100/60 pr-2">
                   <button type="button" aria-expanded={isOpen} aria-controls={`date-${d}`} onClick={() => toggleDate(d)} className="flex min-w-0 flex-1 items-center gap-3 px-4 py-3 text-left">
+                    <ChevronDown size={16} className={`shrink-0 transition-transform ${isOpen ? '' : '-rotate-90'}`} aria-hidden />
                     <span className="min-w-0 flex-1">
                       <span className="block text-sm font-semibold">{weekdayShort(d)} {dateLabel(d)}{d === today ? ' · Today' : ''}</span>
                       <span className="block text-xs text-mute">{list.length === 0 ? 'No transactions' : `${list.length} ${list.length === 1 ? 'entry' : 'entries'}`}</span>
@@ -202,9 +203,6 @@ export function CalendarPage() {
                   </button>
                   <button type="button" aria-label={`Add an entry on ${dateLabel(d)}`} onClick={() => addOn(d)} className="grid size-9 shrink-0 place-items-center rounded-full bg-orange-600 text-blue-950 hover:bg-orange-400">
                     <Plus size={18} strokeWidth={2.4} aria-hidden />
-                  </button>
-                  <button type="button" tabIndex={-1} aria-hidden onClick={() => toggleDate(d)} className="grid size-9 shrink-0 place-items-center rounded-full text-ink hover:bg-white/60">
-                    <ChevronDown size={20} className={`transition-transform ${isOpen ? '' : '-rotate-90'}`} aria-hidden />
                   </button>
                 </div>
                 {isOpen && (

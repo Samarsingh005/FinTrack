@@ -57,7 +57,7 @@ Built as an installable web app (PWA) for your phone and laptop.
 - Adding an expense is faster: "Again?" chips repeat a recent place and amount, Today/Yesterday chips set the date, and your most-used categories are one tap away.
 - Home shows a pace line ("About ₹X a day for the next N days"), big tile buttons for Add expense / Add income / IPOs, and recent entries as a swipeable row.
 - Cards show a category emoji. Buttons and fields are bigger on touch screens. The app asks the browser to keep your local data safe from clean-ups.
-- Version 1.3.1: in the Date list the arrow is at the far right with the + beside it. The phone bar now has Home, Spend, Calendar, +, IPOs, Pools, More, with the + exactly in the middle. On the IPOs page, tapping a profit opens "Where the profit went": what was sold, the charges, where the money landed, and a button to move the profit from Bank to Savings or Cash.
+- Versions 1.3.1 and 1.3.2: the phone bar is Home, Spend, +, Calendar, More with the + exactly in the middle. On the IPOs page, tapping a profit opens "Where the profit went": what was sold, the charges, where the money landed, and a button to move the profit from Bank to Savings or Cash. On a laptop the expense list flows in one grid, the Home tiles are slimmer and each page fills the screen.
 - Headings use the Bricolage Grotesque font (bundled, no internet needed). The sign-in way and all data are unchanged.
 
 ## Updating an existing install (from version 1.0)

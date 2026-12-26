@@ -142,7 +142,7 @@ export function HomePage() {
       </section>
 
       {reminders.length > 0 && (
-        <section aria-label="Coming up" className="grid gap-3 sm:grid-cols-2">
+        <section aria-label="Coming up" className={`grid gap-3 ${reminders.length > 1 ? 'sm:grid-cols-2' : ''}`}>
           {reminders.map((r) => (
             <Link key={r.key} to={r.to} className="panel flex items-start gap-3 border-orange-400/60 p-4 hover:border-orange-600">
               <span className="mt-0.5 grid size-8 shrink-0 place-items-center rounded-full bg-orange-100 text-orange-700" aria-hidden>{r.icon}</span>
