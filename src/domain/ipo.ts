@@ -53,6 +53,13 @@ export interface IpoContext {
   prices?: Map<string, Paise>;
 }
 
+/** Transfers the person made to move this IPO's profit out of the Bank, newest last. */
+export function profitMoves(ipoId: string, txs: Transaction[]): Transaction[] {
+  return txs
+    .filter((t) => t.type === 'transfer' && t.ipoId === ipoId && !t.deletedAt)
+    .sort((a, b) => `${a.date}${a.time}`.localeCompare(`${b.date}${b.time}`));
+}
+
 /** Blocked while waiting for an answer, and for a non-allotted application until the refund truly arrived. */
 export function blockedAmount(ipo: Ipo): Paise {
   if (ipo.deletedAt) return 0;

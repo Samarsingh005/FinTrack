@@ -237,4 +237,22 @@ export async function recordSale(repo: Repo, ipoId: string, input: SaleInput, ed
   return tx;
 }
 
+/** Moves some of an IPO's profit from the Bank to Savings or Cash, remembered against that IPO. */
+export async function moveIpoProfit(repo: Repo, ipoId: string, input: { amount: Paise; toPool: 'savings' | 'cash'; date: string; time: string }): Promise<Transaction> {
+  const ipo = (await repo.db.ipos.get(ipoId)) as Ipo | undefined;
+  if (!ipo) throw new Error('That application was not found.');
+  if (!isPaise(input.amount) || input.amount <= 0) problem('amount', 'Enter how much of the profit to move.');
+  if (!isValidDate(input.date)) problem('date', 'Use a real date.');
+  return repo.addTransaction({
+    type: 'transfer',
+    title: `${ipo.company} profit to ${input.toPool === 'savings' ? 'Savings' : 'Cash'}`,
+    amount: input.amount,
+    pool: 'bank',
+    toPool: input.toPool,
+    ipoId: ipo.id,
+    date: input.date,
+    time: input.time,
+  });
+}
+
 export { SCALE, paiseToScaledPrice };

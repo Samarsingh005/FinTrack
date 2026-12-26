@@ -2,11 +2,11 @@ import 'fake-indexeddb/auto';
 import { describe, expect, it } from 'vitest';
 import { buildLedger, netWorth, poolBalances, summarizePeriod } from '../domain/ledger';
 import { resolveInvestmentTxs } from '../domain/investments';
-import { blockedAmount, viewIpo } from '../domain/ipo';
+import { blockedAmount, profitMoves, viewIpo } from '../domain/ipo';
 import { rupees } from '../test/builders';
 import type { Ipo } from '../domain/types';
 import { getDb } from './db';
-import { applyIpo, checkSale, editIpo, postponeAllotment, recordAllotment, recordNotAllotted, recordRefundReceived, recordSale, reopenIpo, setPlan } from './ipoActions';
+import { applyIpo, checkSale, editIpo, postponeAllotment, recordAllotment, recordNotAllotted, recordRefundReceived, recordSale, reopenIpo, setPlan, moveIpoProfit } from './ipoActions';
 import { Repo } from './repo';
 
 let n = 0;
@@ -158,5 +158,28 @@ describe('selling', () => {
     await allot(repo, ipo.id, { plan: 'sell', sellOn: '2026-12-08' });
     await recordSale(repo, ipo.id, { shares: 60, price: rupees(180), date: '2026-12-08', time: '10:00', charges: charges() });
     expect((await db.ipos.get(ipo.id))?.sellOn).toBeUndefined();
+  });
+});
+
+describe('moving the profit', () => {
+  it('records a Bank-to-Savings transfer against the IPO, shifts pool balances and leaves spending alone', async () => {
+    const { db, repo } = await opened();
+    const ipo = await apply(repo);
+    await allot(repo, ipo.id);
+    await recordSale(repo, ipo.id, { shares: 60, price: rupees(200), date: '2026-12-10', time: '10:00', charges: charges({ brokerage: rupees(100) }) });
+    const txs = await live(db);
+    const view = viewIpo((await db.ipos.get(ipo.id)) as Ipo, { txs, today: '2026-12-12' });
+    expect(view.netPL).toBe(rupees(2900)); // 12000 − 9000 − 100
+    const before = poolBalances(buildLedger(txs));
+    await moveIpoProfit(repo, ipo.id, { amount: rupees(2900), toPool: 'savings', date: '2026-12-12', time: '11:00' });
+    const after = await live(db);
+    const moves = profitMoves(ipo.id, after);
+    expect(moves).toHaveLength(1);
+    expect(moves[0]?.toPool).toBe('savings');
+    const pools = poolBalances(buildLedger(after));
+    expect(pools.savings - before.savings).toBe(rupees(2900));
+    expect(pools.bank - before.bank).toBe(-rupees(2900));
+    expect(summarizePeriod(buildLedger(after), '2026-12-01', '2026-12-31').consumption).toBe(0);
+    await expect(moveIpoProfit(repo, ipo.id, { amount: 0, toPool: 'cash', date: '2026-12-12', time: '11:00' })).rejects.toThrow(/how much/);
   });
 });

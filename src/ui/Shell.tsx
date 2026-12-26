@@ -76,13 +76,15 @@ const GROUPS: { name: string; items: NavItem[] }[] = [
   },
 ];
 
+// Three tabs, the + button, then three more: the + sits exactly in the middle of the bar.
 const BOTTOM_LEFT: NavItem[] = [
   { to: '/', label: 'Home', icon: LayoutGrid },
   { to: '/expenses', label: 'Spend', icon: ArrowUpRight },
+  { to: '/calendar', label: 'Calendar', icon: CalendarDays },
 ];
 const BOTTOM_RIGHT: NavItem[] = [
-  { to: '/calendar', label: 'Calendar', icon: CalendarDays },
   { to: '/ipo', label: 'IPOs', icon: Rocket },
+  { to: '/pools', label: 'Pools', icon: Wallet },
 ];
 const BOTTOM = [...BOTTOM_LEFT, ...BOTTOM_RIGHT];
 
@@ -106,7 +108,7 @@ export function Shell({ children }: { children: ReactNode }) {
   const chip = mode === 'real' ? <SyncChip /> : <SampleChip />;
   const tab = (i: NavItem) => (
     <li key={i.to}>
-      <NavLink to={i.to} end={i.to === '/'} className={({ isActive }) => `flex flex-col items-center gap-1 py-2.5 text-[10.5px] font-medium ${isActive ? 'text-white' : 'text-blue-300'}`}>
+      <NavLink to={i.to} end={i.to === '/'} className={({ isActive }) => `flex h-full flex-col items-center justify-start gap-1 py-2.5 text-[10.5px] font-medium ${isActive ? 'text-white' : 'text-blue-300'}`}>
         {({ isActive }) => (
           <>
             <i.icon size={19} strokeWidth={isActive ? 2.2 : 1.8} aria-hidden />
@@ -173,18 +175,19 @@ export function Shell({ children }: { children: ReactNode }) {
 
       {/* Mobile tab bar */}
       <nav aria-label="Main" className="safe-bottom fixed inset-x-0 bottom-0 z-30 bg-blue-950/95 backdrop-blur md:hidden">
-        <ul className="mx-auto grid max-w-xl grid-cols-6">
+        <ul className="mx-auto grid max-w-xl grid-cols-7 items-stretch">
           {BOTTOM_LEFT.map((i) => tab(i))}
-          <li className="grid place-items-center">
-            <button type="button" aria-label="Add entry" onClick={() => openForm()} className="-mt-6 grid size-12 place-items-center rounded-full bg-orange-600 text-blue-950 shadow-lift ring-4 ring-blue-950">
+          <li className="flex items-center justify-center">
+            <button type="button" aria-label="Add entry" onClick={() => openForm()} className="-mt-7 grid size-12 place-items-center rounded-full bg-orange-600 text-blue-950 shadow-lift ring-4 ring-blue-950">
               <Plus size={22} strokeWidth={2.4} aria-hidden />
             </button>
           </li>
           {BOTTOM_RIGHT.map((i) => tab(i))}
           <li>
-            <button type="button" onClick={() => setMore(true)} aria-label="More" className={`flex w-full flex-col items-center gap-1 py-2.5 text-[10.5px] font-medium ${inMore ? 'text-white' : 'text-blue-300'}`}>
-              <Ellipsis size={19} strokeWidth={1.8} aria-hidden />
+            <button type="button" onClick={() => setMore(true)} aria-label="More" className={`flex h-full w-full flex-col items-center justify-start gap-1 py-2.5 text-[10.5px] font-medium ${inMore ? 'text-white' : 'text-blue-300'}`}>
+              <Ellipsis size={19} strokeWidth={inMore ? 2.2 : 1.8} aria-hidden />
               More
+              <span aria-hidden className={`h-0.5 w-4 rounded-full ${inMore ? 'bg-orange-600' : 'bg-transparent'}`} />
             </button>
           </li>
         </ul>

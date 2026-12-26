@@ -1,9 +1,9 @@
 import { Check, ChevronDown, Pencil, Plus, Rocket, Trash2, Undo2 } from 'lucide-react';
 import { useMemo, useState, type ReactNode } from 'react';
-import { applyIpo, checkSale, editIpo, postponeAllotment, recordAllotment, recordNotAllotted, recordRefundReceived, recordSale, reopenIpo, setPlan, sharesHeldOn, type ApplyInput } from '../data/ipoActions';
+import { applyIpo, checkSale, moveIpoProfit, editIpo, postponeAllotment, recordAllotment, recordNotAllotted, recordRefundReceived, recordSale, reopenIpo, setPlan, sharesHeldOn, type ApplyInput } from '../data/ipoActions';
 import { nowParts } from '../data/actions';
 import { addDays, dateLabel, deviceTimeZone } from '../domain/dates';
-import { expectedBlocked, isOpenIpo, paiseToScaledPrice, STAGE_LABEL, timeline, totalBlocked, viewIpo, type IpoView } from '../domain/ipo';
+import { expectedBlocked, isOpenIpo, paiseToScaledPrice, profitMoves, STAGE_LABEL, timeline, totalBlocked, viewIpo, type IpoView } from '../domain/ipo';
 import { formatINR, paiseToInput, parseRupees, type Paise } from '../domain/money';
 import { CHARGE_LABELS, sumCharges, type ChargeBreakdown, type Ipo, type Transaction, type Valuation } from '../domain/types';
 import { ValidationError } from '../domain/validate';
@@ -11,6 +11,7 @@ import { useBooks, useToday } from '../hooks/useBooks';
 import { useApp } from '../state';
 import { ConfirmDialog, EmptyState, Field, PageHeader, Stat } from '../ui/kit';
 import { Modal } from '../ui/Modal';
+import { POOL_NAME } from '../ui/look';
 import { toast } from '../ui/Toast';
 
 const messageOf = (err: unknown): string => (err instanceof ValidationError ? err.issues[0]?.message ?? err.message : err instanceof Error ? err.message : 'That did not work. Try again.');
@@ -23,6 +24,7 @@ type Dialog =
   | { kind: 'plan'; view: IpoView }
   | { kind: 'sale'; view: IpoView; tx?: Transaction }
   | { kind: 'price'; view: IpoView }
+  | { kind: 'profit'; views: IpoView[] }
   | { kind: 'delete'; view: IpoView };
 
 export function IpoPage() {
@@ -63,7 +65,9 @@ export function IpoPage() {
       <dl className="grid grid-cols-2 gap-4 sm:grid-cols-4">
         <Stat label="Blocked for IPOs" value={blocked} tone="#C95A13" hint="Not part of your spending" />
         <Stat label="Open applications" value={String(open)} />
-        <Stat label="Realised profit or loss" value={`${netPL >= 0 ? '+' : '−'}${formatINR(Math.abs(netPL))}`} tone={netPL < 0 ? '#D94B4B' : '#087A57'} hint="After all charges" />
+        <button type="button" className="rounded-2xl text-left ring-offset-2 hover:bg-blue-100/50" onClick={() => setDialog({ kind: 'profit', views: views.filter((v) => v.ipo.outcome === 'allotted') })}>
+          <Stat label="Realised profit or loss" value={`${netPL >= 0 ? '+' : '−'}${formatINR(Math.abs(netPL))}`} tone={netPL < 0 ? '#D94B4B' : '#087A57'} hint="After all charges. Tap to see where it went" />
+        </button>
         <Stat label="Applications" value={String(views.length)} />
       </dl>
 
@@ -168,7 +172,9 @@ function IpoCard({ view, onOpen }: { view: IpoView; onOpen: (d: Dialog) => void 
           <Stat label="Sale proceeds" value={view.proceeds} />
           <Stat label="Charges" value={view.charges} tone="#C95A13" />
           <Stat label="Gross profit or loss" value={`${view.grossPL >= 0 ? '+' : '−'}${formatINR(Math.abs(view.grossPL))}`} tone={view.grossPL < 0 ? '#D94B4B' : '#087A57'} />
-          <Stat label="Net profit or loss" value={`${view.netPL >= 0 ? '+' : '−'}${formatINR(Math.abs(view.netPL))}`} tone={view.netPL < 0 ? '#D94B4B' : '#087A57'} hint="Sales only, after charges" />
+          <button type="button" className="min-w-0 rounded-2xl text-left hover:bg-blue-100/50" onClick={() => onOpen({ kind: 'profit', views: [view] })}>
+            <Stat label="Net profit or loss" value={`${view.netPL >= 0 ? '+' : '−'}${formatINR(Math.abs(view.netPL))}`} tone={view.netPL < 0 ? '#D94B4B' : '#087A57'} hint="Tap to see where it went" />
+          </button>
           {view.unrealised !== null && <Stat label="Unrealised on held shares" value={`${view.unrealised >= 0 ? '+' : '−'}${formatINR(Math.abs(view.unrealised))}`} tone={view.unrealised < 0 ? '#D94B4B' : '#087A57'} hint="At the price you entered" />}
           {ipo.plan && <Stat label="Plan" value={ipo.plan === 'hold' ? 'Hold' : `Sell on ${ipo.sellOn ? dateLabel(ipo.sellOn) : '—'}`} />}
         </dl>
@@ -289,6 +295,9 @@ function IpoDialogs({ dialog, onClose, today }: { dialog: Dialog | null; onClose
       </Modal>
       <Modal open={k === 'sale'} title={dialog?.kind === 'sale' && dialog.tx ? 'Edit sale' : 'Record a sale'} onClose={onClose}>
         {dialog?.kind === 'sale' && <SaleForm view={dialog.view} tx={dialog.tx} today={today} onClose={onClose} />}
+      </Modal>
+      <Modal open={k === 'profit'} title="Where the profit went" onClose={onClose}>
+        {dialog?.kind === 'profit' && <ProfitDetails views={dialog.views} today={today} />}
       </Modal>
       <Modal open={k === 'price'} title="Today’s price" onClose={onClose}>
         {dialog?.kind === 'price' && <PriceForm view={dialog.view} today={today} onClose={onClose} />}
@@ -560,5 +569,97 @@ function DeleteIpo({ view, onClose }: { view: IpoView | null; onClose: () => voi
       }}
       onClose={onClose}
     />
+  );
+}
+
+/** For each IPO: what was sold, what it earned, where the money landed, and what has been moved on since. */
+function ProfitDetails({ views, today }: { views: IpoView[]; today: string }) {
+  const books = useBooks();
+  if (views.length === 0) return <p className="text-sm text-mute">No IPO has been allotted yet, so there is no profit to show.</p>;
+  return (
+    <div className="space-y-5">
+      {views.map((v) => (
+        <ProfitCard key={v.ipo.id} view={v} txs={books.visible} today={today} />
+      ))}
+      <p className="text-xs text-mute">IPO profit is not salary and not spending. It stays out of your monthly “salary left” number.</p>
+    </div>
+  );
+}
+
+function ProfitCard({ view, txs, today }: { view: IpoView; txs: Transaction[]; today: string }) {
+  const repo = useApp((s) => s.repo);
+  const tz = deviceTimeZone();
+  const { error, busy, run } = useSubmit(() => setAmount(''));
+  const sales = txs.filter((t) => t.type === 'investment_redemption' && t.investmentId === view.ipo.investmentId).sort((a, b) => `${a.date}${a.time}`.localeCompare(`${b.date}${b.time}`));
+  const moves = profitMoves(view.ipo.id, txs);
+  const moved = moves.reduce((sum, t) => sum + (t.amount ?? 0), 0);
+  const left = Math.max(0, view.netPL - moved);
+  const [amount, setAmount] = useState('');
+  const [to, setTo] = useState<'savings' | 'cash'>('savings');
+  const parsed = amount.trim() ? parseRupees(amount) : left;
+  const sign = view.netPL >= 0 ? '+' : '−';
+  return (
+    <section className="rounded-2xl border border-hairline p-4">
+      <h3 className="flex items-baseline justify-between gap-3 font-semibold">
+        <span className="truncate">{view.ipo.company}</span>
+        <span className="money" style={{ color: view.netPL < 0 ? '#D94B4B' : '#087A57' }}>{sign}{formatINR(Math.abs(view.netPL))}</span>
+      </h3>
+      {sales.length === 0 ? (
+        <p className="mt-2 text-sm text-mute">No shares sold yet, so nothing has been earned. Record a sale and the profit shows up here.</p>
+      ) : (
+        <>
+          <dl className="mt-3 space-y-1 text-sm">
+            <div className="flex justify-between"><dt>Sold for</dt><dd className="money">{formatINR(view.proceeds)}</dd></div>
+            <div className="flex justify-between"><dt>Cost of those shares</dt><dd className="money">−{formatINR(Math.max(0, view.proceeds - view.grossPL))}</dd></div>
+            <div className="flex justify-between"><dt>Charges</dt><dd className="money text-orange-700">−{formatINR(view.charges)}</dd></div>
+            <div className="flex justify-between border-t border-hairline pt-1 font-semibold"><dt>Profit after charges</dt><dd className="money">{sign}{formatINR(Math.abs(view.netPL))}</dd></div>
+          </dl>
+          <h4 className="mt-4 text-sm font-semibold">Where the money went</h4>
+          <ul className="mt-1 space-y-1.5 text-sm">
+            {sales.map((t) => (
+              <li key={t.id}>
+                {dateLabel(t.date)}: <span className="money">{formatINR((t.amount ?? 0) - (t.detail?.charges ?? 0))}</span> from selling {Math.round((t.units ?? 0) / 10_000)} {Math.round((t.units ?? 0) / 10_000) === 1 ? 'share' : 'shares'} was added to your <b>{POOL_NAME[t.pool ?? 'bank']}</b>.
+              </li>
+            ))}
+            {moves.map((t) => (
+              <li key={t.id}>
+                {dateLabel(t.date)}: <span className="money">{formatINR(t.amount ?? 0)}</span> of the profit was moved from Bank to <b>{t.toPool ? POOL_NAME[t.toPool] : '?'}</b>.
+              </li>
+            ))}
+          </ul>
+          <p className="mt-2 text-sm text-mute">
+            {view.netPL <= 0 ? 'There is no profit to move.' : left > 0 ? `${formatINR(left)} of the profit is still in your Bank.` : 'All of the profit has been moved.'}
+          </p>
+          {view.netPL > 0 && left > 0 && (
+            <form
+              className="mt-3 flex flex-wrap items-end gap-2"
+              onSubmit={(e) => {
+                e.preventDefault();
+                if (!repo) return;
+                const now = nowParts(Date.now(), tz);
+                void run(() => {
+                  if (parsed === null || parsed > left) throw new Error(`You can move up to ${formatINR(left)}.`);
+                  return moveIpoProfit(repo, view.ipo.id, { amount: parsed, toPool: to, date: today, time: now.time });
+                }, 'Profit moved');
+              }}
+            >
+              <div className="min-w-28 flex-1">
+                <TextMoney label="Move this much" value={amount} onChange={setAmount} placeholder={paiseToInput(left)} />
+              </div>
+              <Field label="To">
+                {(id) => (
+                  <select id={id} className="field" value={to} onChange={(e) => setTo(e.target.value as 'savings' | 'cash')}>
+                    <option value="savings">Savings</option>
+                    <option value="cash">Cash (to spend)</option>
+                  </select>
+                )}
+              </Field>
+              <button type="submit" className="btn-primary" disabled={busy}>Move</button>
+              {error && <p role="alert" className="w-full text-sm text-ruby">{error}</p>}
+            </form>
+          )}
+        </>
+      )}
+    </section>
   );
 }
