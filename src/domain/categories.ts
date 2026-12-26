@@ -90,3 +90,46 @@ export function categoryUpgrades(existing: Category[]): { add: Seed[]; rename: {
   }
   return { add, rename, subs };
 }
+
+// ---- Stickers ----------------------------------------------------------------------------------
+
+const EMOJI_BY_ID: Record<string, string> = {
+  cat_food: '🍔',
+  cat_packed_food: '🍫',
+  cat_grocery: '🛒',
+  cat_transport: '🚇',
+  cat_sports: '🏸',
+  cat_health: '💊',
+  cat_subscription: '📺',
+  cat_shopping: '🛍️',
+  cat_entertainment: '🎬',
+  cat_education: '🎓',
+  cat_bills: '🧾',
+  cat_personal_care: '💅',
+  cat_travel: '✈️',
+  cat_misc: '✨',
+  cat_uncategorised: '❔',
+  inc_salary: '💼',
+  inc_freelance: '💻',
+  inc_business: '🏢',
+  inc_investment_returns: '📈',
+  inc_ipo_profits: '🚀',
+  inc_interest: '🏦',
+  inc_cashback: '🪙',
+  inc_gifts: '🎁',
+  inc_rental: '🏠',
+  inc_refunds: '↩️',
+  inc_other: '✨',
+};
+
+const EMOJI_BY_ICON: Record<string, string> = {
+  utensils: '🍽️', pizza: '🍕', basket: '🛒', heart: '💊', dumbbell: '🏋️', bus: '🚌', bag: '🛍️', film: '🎬', graduation: '🎓',
+  receipt: '🧾', sparkles: '✨', plane: '✈️', shapes: '✨', wallet: '👛', briefcase: '💼', building: '🏢', trend: '📈', rocket: '🚀',
+  landmark: '🏦', coins: '🪙', gift: '🎁', house: '🏠', undo: '↩️',
+};
+
+/** A friendly emoji for a category: its own, else one matching its icon, else a sparkle. */
+export function categoryEmoji(category: { id: string; icon?: string } | undefined): string {
+  if (!category) return '✨';
+  return EMOJI_BY_ID[category.id] ?? (category.icon ? EMOJI_BY_ICON[category.icon] : undefined) ?? '✨';
+}

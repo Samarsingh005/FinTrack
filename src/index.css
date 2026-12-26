@@ -52,10 +52,21 @@
     @apply font-semibold;
   }
   .panel {
-    @apply rounded-2xl border border-hairline bg-surface shadow-card;
+    @apply rounded-3xl border border-hairline bg-surface shadow-card;
+  }
+  /* A little rounded sticker: emoji and a short label. */
+  .sticker {
+    @apply inline-flex items-center gap-1.5 rounded-full border border-hairline bg-white px-3 py-1.5 text-sm font-semibold text-ink shadow-sm transition;
+  }
+  .sticker[aria-pressed='true'],
+  .sticker.is-on {
+    @apply border-blue-950 bg-blue-950 text-white;
+  }
+  .sticker:active {
+    transform: scale(0.96);
   }
   .field {
-    @apply w-full rounded-xl border border-hairline bg-white px-3.5 py-2.5 text-[15px] text-ink placeholder:text-mute/70;
+    @apply w-full rounded-2xl border border-hairline bg-white px-3.5 py-2.5 text-[15px] text-ink placeholder:text-mute/70;
     transition: border-color 120ms ease, box-shadow 120ms ease;
   }
   .field:focus {
@@ -63,7 +74,10 @@
     box-shadow: 0 0 0 3px rgba(33, 142, 208, 0.18);
   }
   .btn {
-    @apply inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold transition-colors;
+    @apply inline-flex items-center justify-center gap-2 rounded-2xl px-4 py-2.5 text-sm font-semibold transition;
+  }
+  .btn:active:not(:disabled) {
+    transform: scale(0.97);
   }
   /* Orange asks for the main action. Dark text on it keeps the contrast readable. */
   .btn-primary {
@@ -80,6 +94,29 @@
 dialog.sheet {
   @apply m-auto w-[min(92vw,30rem)] max-w-none rounded-3xl border border-hairline bg-surface p-0 text-ink shadow-lift;
   max-height: min(90dvh, 44rem);
+}
+/* On a phone every dialog becomes a bottom sheet: full width, rounded on top, sliding up from the edge. */
+@media (max-width: 639px) {
+  dialog.sheet {
+    margin: auto 0 0 0;
+    width: 100%;
+    max-width: 100%;
+    border-radius: 1.75rem 1.75rem 0 0;
+    border-bottom: 0;
+    max-height: 92dvh;
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+  dialog.sheet[open] {
+    animation: sheet-up 240ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+}
+@keyframes sheet-up {
+  from {
+    transform: translateY(100%);
+  }
+  to {
+    transform: none;
+  }
 }
 dialog.sheet::backdrop {
   background: rgba(8, 43, 82, 0.62);
@@ -116,6 +153,40 @@ dialog.sheet[open] {
   padding-bottom: env(safe-area-inset-bottom);
 }
 
+/* Fingers need bigger targets than a mouse does. */
+@media (pointer: coarse) {
+  .btn,
+  .btn-quiet {
+    min-height: 44px;
+  }
+  .field {
+    min-height: 48px;
+  }
+  .sticker {
+    min-height: 40px;
+  }
+}
+
+/* Horizontal swipe rows: cards snap into place and the scrollbar stays out of the way. */
+.swipe-row {
+  display: flex;
+  gap: 0.75rem;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+  margin-inline: -1rem;
+  padding-inline: 1rem;
+  padding-bottom: 0.25rem;
+  scroll-padding-inline: 1rem;
+}
+.swipe-row::-webkit-scrollbar {
+  display: none;
+}
+.swipe-row > * {
+  scroll-snap-align: start;
+  flex: 0 0 auto;
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
@@ -128,9 +199,15 @@ dialog.sheet[open] {
 }
 
 /* Purchase cards: tap anywhere to turn the card over. Both faces share one fixed size. */
+/* Cards are a touch shorter on a phone so more of them fit on the screen. */
 .flip-card {
   perspective: 1200px;
-  height: 15rem;
+  height: 13.5rem;
+}
+@media (min-width: 640px) {
+  .flip-card {
+    height: 15rem;
+  }
 }
 .flip-card.flip-card-lg {
   height: 26rem;
@@ -179,4 +256,56 @@ dialog.sheet[open] {
 .thin-scroll {
   scrollbar-width: thin;
   scrollbar-color: #bcd2e6 transparent;
+}
+
+/* Quick-action tiles: icon over label, easy to hit with a thumb. */
+.tile {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  min-height: 5rem;
+  border-radius: 1.5rem;
+  padding: 0.75rem 0.5rem;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  line-height: 1.1;
+  text-align: center;
+  transition: transform 120ms ease;
+}
+.tile:active {
+  transform: scale(0.96);
+}
+.tile-icon {
+  display: grid;
+  place-items: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  border-radius: 9999px;
+}
+
+/* Horizontal carousel on phones, normal grid from tablet up. */
+@media (min-width: 640px) {
+  .swipe-sm-grid {
+    display: grid;
+    overflow: visible;
+    margin-inline: 0;
+    padding-inline: 0;
+    gap: 0.75rem;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (min-width: 1024px) {
+  .swipe-sm-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+@media (min-width: 1280px) {
+  .swipe-sm-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
+
+/* Inside a sheet the content has 1.5rem side padding, so the chip rows bleed by that much. */
+.swipe-row.swipe-in-sheet {
+  margin-inline: -1.5rem;
+  padding-inline: 1.5rem;
+  scroll-padding-inline: 1.5rem;
 }

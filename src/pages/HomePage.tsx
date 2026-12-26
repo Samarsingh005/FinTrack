@@ -1,7 +1,7 @@
 import { lazy, Suspense, useMemo, useState, type ReactNode } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { ArrowUpRight, Plus, Rocket } from 'lucide-react';
-import { dateLabel, monthKeyOf, monthLabel, monthStart } from '../domain/dates';
+import { dateLabel, monthEnd, monthKeyOf, monthLabel, monthStart } from '../domain/dates';
 import { totalBlocked, viewIpo } from '../domain/ipo';
 import { investmentsPoolValue, summarizePortfolio } from '../domain/investments';
 import { netWorth, summarizePeriod } from '../domain/ledger';
@@ -81,6 +81,7 @@ export function HomePage() {
     else if (v.prompt === 'sell') reminders.push({ key: `s${ipo.id}`, title: `Time to sell ${ipo.company}?`, detail: `Planned for ${ipo.sellOn ? dateLabel(ipo.sellOn) : 'today'}.`, to: '/ipo', icon: <Rocket size={15} /> });
     else if (v.stage === 'refund_pending') reminders.push({ key: `r${ipo.id}`, title: `Has the ${ipo.company} refund arrived?`, detail: 'The money stays blocked until you confirm.', to: '/ipo', icon: <Rocket size={15} /> });
   }
+  const daysLeft = Number(monthEnd(month).slice(8)) - Number(today.slice(8)) + 1;
   const recent = [...books.visible].sort((a, b) => `${b.date}${b.time}`.localeCompare(`${a.date}${a.time}`)).slice(0, 10);
   const hasEntries = books.visible.some((t) => t.type !== 'opening');
 
@@ -104,6 +105,11 @@ export function HomePage() {
             <p className="text-xs text-blue-100/90">Previous savings <span className="money ml-1 font-semibold text-white">{formatINR(previous)}</span></p>
           </div>
           <p className={`money mt-2 text-[2.9rem] font-semibold leading-none tracking-tight sm:text-6xl ${overspent ? 'text-orange-400' : 'text-white'}`}>{overspent ? '−' : ''}{formatINR(Math.abs(salary.remaining))}</p>
+          {!overspent && received > 0 && daysLeft > 0 && salary.remaining > 0 && (
+            <p className="mt-3 inline-flex items-center gap-1.5 rounded-full bg-white/15 px-3 py-1 text-xs font-medium text-white">
+              <span aria-hidden>🗓️</span> About <span className="money">{formatINR(Math.floor(salary.remaining / daysLeft))}</span> a day for the next {daysLeft} {daysLeft === 1 ? 'day' : 'days'}
+            </p>
+          )}
           {received === 0 && salary.spent + salary.invested === 0 ? (
             <p className="mt-4 text-sm text-blue-100">No salary recorded for {monthLabel(month, false)} yet. <Link to="/income" className="font-semibold text-white underline underline-offset-4">Add it from Income</Link>.</p>
           ) : (
@@ -130,9 +136,9 @@ export function HomePage() {
       </section>
 
       <section aria-label="Quick actions" className="grid grid-cols-3 gap-3">
-        <button type="button" className="btn-primary justify-center" onClick={() => openForm({ type: 'expense' })}><Plus size={16} aria-hidden /> Add expense</button>
-        <button type="button" className="btn-blue justify-center" onClick={() => openForm({ type: 'income' })}><ArrowUpRight size={16} aria-hidden /> Add income</button>
-        <Link to="/ipo" className="btn-blue justify-center"><Rocket size={16} aria-hidden /> IPOs</Link>
+        <button type="button" className="tile bg-orange-600 text-blue-950" onClick={() => openForm({ type: 'expense' })}><span className="tile-icon bg-white/40"><Plus size={20} aria-hidden /></span> Add expense</button>
+        <button type="button" className="tile bg-green-100 text-green-800" onClick={() => openForm({ type: 'income' })}><span className="tile-icon bg-white"><ArrowUpRight size={20} aria-hidden /></span> Add income</button>
+        <Link to="/ipo" className="tile bg-blue-100 text-blue-800"><span className="tile-icon bg-white"><Rocket size={20} aria-hidden /></span> IPOs</Link>
       </section>
 
       {reminders.length > 0 && (
@@ -301,9 +307,11 @@ export function HomePage() {
         {recent.length === 0 ? (
           <p className="panel p-5 text-sm text-mute">Nothing here yet. Add an expense or your salary to get started.</p>
         ) : (
-          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+          <div className="swipe-row swipe-sm-grid">
             {recent.map((tx) => (
-              <TxCard key={tx.id} tx={tx} category={tx.categoryId ? books.categoryById.get(tx.categoryId) : undefined} />
+              <div key={tx.id} className="w-[72vw] max-w-72 sm:w-auto sm:max-w-none">
+                <TxCard tx={tx} category={tx.categoryId ? books.categoryById.get(tx.categoryId) : undefined} />
+              </div>
             ))}
           </div>
         )}

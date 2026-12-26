@@ -1,8 +1,8 @@
 import { ChevronDown, ImagePlus, Plus, Trash2 } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState, type Dispatch, type FormEvent, type SetStateAction } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { SALARY_CATEGORY_ID } from '../domain/categories';
-import { addMonths, deviceTimeZone, localDateOf, localTimeOf, monthKeyOf, monthLabel } from '../domain/dates';
+import { categoryEmoji, SALARY_CATEGORY_ID } from '../domain/categories';
+import { addDays, addMonths, deviceTimeZone, localDateOf, localTimeOf, monthKeyOf, monthLabel } from '../domain/dates';
 import { formatINR, paiseToInput, parseRupees, type Paise } from '../domain/money';
 import type { TransactionDraft } from '../domain/transactions';
 import { FUNDING_SOURCES, PAYMENT_METHODS, POOLS, REFLECTIONS, type CategorySplit, type FundingSource, type PaymentMethod, type PoolId, type Reflection, type Transaction, type TxType } from '../domain/types';
@@ -11,6 +11,7 @@ import { imageProblem, imageUrlProblem, prepareImage } from '../data/image';
 import { useBooks } from '../hooks/useBooks';
 import { useApp } from '../state';
 import { useUi } from '../state/ui';
+import { buzz } from './haptics';
 import { Field, MoneyField, Segmented, useAttachmentUrl } from './kit';
 import { Modal } from './Modal';
 import { toast } from './Toast';
@@ -183,6 +184,34 @@ function TxFormDialog({ request, onClose }: { request: ReturnType<typeof useUi.g
   }, [books.categories, books.visible]);
   const merchants = useMemo(() => [...new Set(books.visible.filter((t) => t.type === 'expense' && t.title).map((t) => t.title as string))].slice(0, 200), [books.visible]);
 
+  // One-tap helpers for a new expense: the places you go most, and the categories you use most.
+  const recentSpots = useMemo(() => {
+    const cutoff = addDays(localDateOf(Date.now(), tz), -120);
+    const seen = new Map<string, { count: number; latest: Transaction }>();
+    for (const t of books.visible) {
+      if (t.type !== 'expense' || !t.title?.trim() || t.date < cutoff) continue;
+      const key = t.title.trim().toLowerCase();
+      const hit = seen.get(key);
+      if (!hit) seen.set(key, { count: 1, latest: t });
+      else {
+        hit.count += 1;
+        if (t.date > hit.latest.date || (t.date === hit.latest.date && t.time > hit.latest.time)) hit.latest = t;
+      }
+    }
+    return [...seen.values()].sort((a, b) => b.count - a.count || (b.latest.date + b.latest.time).localeCompare(a.latest.date + a.latest.time)).slice(0, 5).map((x) => x.latest);
+  }, [books.visible, tz]);
+  const quickCategories = useMemo(() => {
+    const counts = new Map<string, number>();
+    for (const t of books.visible) if (t.type === 'expense' && t.categoryId) counts.set(t.categoryId, (counts.get(t.categoryId) ?? 0) + 1);
+    const usable = books.categories.filter((c) => !c.disabled && c.kind === 'expense');
+    return [...usable].sort((a, b) => (counts.get(b.id) ?? 0) - (counts.get(a.id) ?? 0)).slice(0, 6);
+  }, [books.categories, books.visible]);
+  const todayStr = localDateOf(Date.now(), tz);
+  const yesterdayStr = addDays(todayStr, -1);
+  const showAgain = !editing && !request?.draft && type === 'expense' && form.amount === null && !form.title && recentSpots.length > 0;
+  const again = (t: Transaction) =>
+    setForm((f) => ({ ...initial(t, 'expense', tz), date: f.date, time: f.time, funding: 'current_salary', reflection: '', notes: '', imageRef: '', imageUrl: '', description: '' }));
+
   const defaultPool: PoolId = form.method === 'cash' ? 'cash' : 'bank';
   const poolValue = (form.pool || defaultPool) as PoolId;
 
@@ -259,6 +288,7 @@ function TxFormDialog({ request, onClose }: { request: ReturnType<typeof useUi.g
         await repo.addTransaction({ ...common, status: 'posted' });
         toast(`${TITLES[type]} added`);
       }
+      buzz();
       onClose();
     } catch (err) {
       if (err instanceof ValidationError) {
@@ -289,12 +319,34 @@ function TxFormDialog({ request, onClose }: { request: ReturnType<typeof useUi.g
             <Segmented label="Direction" value={form.direction === 1 ? 'up' : 'down'} options={[{ id: 'up', label: 'Add to balance' }, { id: 'down', label: 'Remove from balance' }]} onChange={(v) => set('direction', v === 'up' ? 1 : -1)} />
           )}
 
+          {showAgain && (
+            <div>
+              <p className="mb-1.5 text-sm text-mute">Again?</p>
+              <div className="swipe-row swipe-in-sheet" role="group" aria-label="Recent places">
+                {recentSpots.map((t) => (
+                  <button key={t.id} type="button" className="sticker" onClick={() => again(t)}>
+                    <span aria-hidden>{categoryEmoji(books.categoryById.get(t.categoryId ?? t.splits?.[0]?.categoryId ?? ''))}</span>
+                    {t.title}
+                    <span className="money text-mute">{formatINR(t.amount)}</span>
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+
           <MoneyField label="Amount" big autoFocus value={form.amount} error={errors.amount} onChange={(v, ok) => { setForm((f) => ({ ...f, amount: v, amountOk: ok })); setErrors((x) => ({ ...x, amount: '' })); }} />
 
           <Field label={type === 'expense' ? 'Shop or place' : 'Title'} error={errors.title}>
             {(id) => <input id={id} className="field" autoComplete="off" list={type === 'expense' ? 'merchant-list' : undefined} placeholder={type === 'income' ? 'Salary, freelance…' : type === 'expense' ? 'Burger King, Zepto, Metro…' : 'Optional'} value={form.title} onChange={(e) => set('title', e.target.value)} />}
           </Field>
           {type === 'expense' && <datalist id="merchant-list">{merchants.map((m) => <option key={m} value={m} />)}</datalist>}
+
+          {!editing && (
+            <div className="flex gap-2" role="group" aria-label="When">
+              <button type="button" className="sticker" aria-pressed={form.date === todayStr} onClick={() => set('date', todayStr)}>Today</button>
+              <button type="button" className="sticker" aria-pressed={form.date === yesterdayStr} onClick={() => set('date', yesterdayStr)}>Yesterday</button>
+            </div>
+          )}
 
           <div className="grid grid-cols-2 gap-3">
             <Field label="Date" error={errors.date}>
@@ -310,6 +362,7 @@ function TxFormDialog({ request, onClose }: { request: ReturnType<typeof useUi.g
               form={form}
               setForm={setForm}
               categories={categories}
+              quick={quickCategories.map((c) => ({ id: c.id, name: c.name, emoji: categoryEmoji(c) }))}
               subOptions={subOptions}
               splitLeft={splitLeft}
               error={errors.splits}
@@ -502,7 +555,7 @@ function TxFormDialog({ request, onClose }: { request: ReturnType<typeof useUi.g
             <p role="alert" className="text-sm text-ruby">{Object.entries(errors).filter(([, v]) => v).map(([, v]) => v).join(' ')}</p>
           )}
 
-          <div className="flex justify-end gap-2 pt-1">
+          <div className="sticky -bottom-6 -mx-6 -mb-6 flex justify-end gap-2 border-t border-hairline bg-white/95 px-6 py-3 backdrop-blur">
             <button type="button" className="btn-quiet" onClick={onClose}>Cancel</button>
             <button type="submit" className="btn-primary" disabled={busy}>{editing ? 'Save changes' : 'Save'}</button>
           </div>
@@ -525,7 +578,7 @@ function SubField({ id, categoryId, value, onChange, subOptions, label }: { id: 
 }
 
 /** What was bought. One item by default; split it when a single payment covers several categories or products. */
-function ItemsEditor({ form, setForm, categories, subOptions, splitLeft, error, clearError }: { form: FormState; setForm: Dispatch<SetStateAction<FormState>>; categories: { id: string; name: string }[]; subOptions: SubOptions; splitLeft: number; error?: string; clearError: () => void }) {
+function ItemsEditor({ form, setForm, categories, quick, subOptions, splitLeft, error, clearError }: { form: FormState; setForm: Dispatch<SetStateAction<FormState>>; categories: { id: string; name: string }[]; quick: { id: string; name: string; emoji: string }[]; subOptions: SubOptions; splitLeft: number; error?: string; clearError: () => void }) {
   const catSelect = (value: string, onChange: (v: string) => void, label: string) => (
     <select aria-label={label} className="field" value={value} onChange={(e) => onChange(e.target.value)}>
       <option value="">Category…</option>
@@ -542,6 +595,13 @@ function ItemsEditor({ form, setForm, categories, subOptions, splitLeft, error, 
   if (!form.splitOn) {
     return (
       <div className="space-y-3">
+        <div className="swipe-row swipe-in-sheet" role="group" aria-label="Quick categories">
+          {quick.map((c) => (
+            <button key={c.id} type="button" className="sticker" aria-pressed={form.categoryId === c.id} onClick={() => setForm((f) => ({ ...f, categoryId: f.categoryId === c.id ? '' : c.id, subcategory: f.categoryId === c.id ? f.subcategory : '' }))}>
+              <span aria-hidden>{c.emoji}</span> {c.name}
+            </button>
+          ))}
+        </div>
         <div className="grid grid-cols-2 gap-3">
           <Field label="Category">{(id) => <select id={id} className="field" value={form.categoryId} onChange={(e) => setForm((f) => ({ ...f, categoryId: e.target.value }))}>
             <option value="">None</option>

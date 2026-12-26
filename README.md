@@ -51,6 +51,14 @@ Built as an installable web app (PWA) for your phone and laptop.
 - **Backup** (everything, including pictures, as one file) and **Restore.** Restore only adds and updates; it never deletes. Anything it replaces is kept in that record's history. A Real backup can only be restored in Real mode, and a Sample one in Sample mode.
 - **Trash** keeps deleted entries for 30 days. **Settings** also has a categories manager, notification choices, a time-zone override and an on-device error log you can copy if something misbehaves.
 
+## What changed in version 1.3 (phone-first look)
+
+- Every pop-up is now a bottom sheet on a phone: pull the handle down to close it. The Save bar stays at the bottom while you scroll the form.
+- Adding an expense is faster: "Again?" chips repeat a recent place and amount, Today/Yesterday chips set the date, and your most-used categories are one tap away.
+- Home shows a pace line ("About ₹X a day for the next N days"), big tile buttons for Add expense / Add income / IPOs, and recent entries as a swipeable row.
+- Cards show a category emoji. Buttons and fields are bigger on touch screens. The app asks the browser to keep your local data safe from clean-ups.
+- Headings use the Bricolage Grotesque font (bundled, no internet needed). The sign-in way and all data are unchanged.
+
 ## Updating an existing install (from version 1.0)
 
 1. **Cloud database, once:** open Supabase, **SQL Editor**, paste all of `supabase/schema.sql`, press **Run**. It is safe to run again. This adds the `ipos` collection; without it IPO applications will not sync.

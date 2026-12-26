@@ -24,13 +24,14 @@ export default {
       },
       fontFamily: {
         sans: ['"Inter Variable"', 'ui-sans-serif', 'system-ui', '-apple-system', 'Segoe UI', 'sans-serif'],
-        display: ['"Inter Variable"', 'ui-sans-serif', 'system-ui', '-apple-system', 'Segoe UI', 'sans-serif'],
+        display: ['"Bricolage Grotesque Variable"', '"Inter Variable"', 'ui-sans-serif', 'system-ui', '-apple-system', 'Segoe UI', 'sans-serif'],
       },
       borderColor: {
         hairline: '#DCE7F0',
       },
       boxShadow: {
         lift: '0 24px 60px -24px rgba(8, 43, 82, 0.45)',
+        pop: '0 3px 0 0 rgba(8, 43, 82, 0.9)',
         card: '0 1px 2px rgba(8, 43, 82, 0.05), 0 10px 24px -14px rgba(8, 43, 82, 0.22)',
       },
     },

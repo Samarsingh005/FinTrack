@@ -1,6 +1,6 @@
 import { ArrowLeftRight, Copy, Paperclip, Pencil, Trash2, TrendingUp, Undo2, type LucideIcon } from 'lucide-react';
 import { useEffect, useState, type KeyboardEvent, type MouseEvent, type ReactNode } from 'react';
-import { categoryTones } from '../domain/categories';
+import { categoryEmoji, categoryTones } from '../domain/categories';
 import { describeChanges } from '../domain/changes';
 import { dateLabel, deviceTimeZone, localDateOf, localTimeOf, weekdayShort } from '../domain/dates';
 import { formatScaled } from '../domain/investments';
@@ -14,6 +14,7 @@ import { useApp } from '../state';
 import { useUi } from '../state/ui';
 import { ConfirmDialog, useAttachmentUrl } from './kit';
 import { cardSubtitle, cardTitle, iconFor, POOL_NAME, TYPE_LOOK } from './look';
+import { buzz } from './haptics';
 import { toast } from './Toast';
 
 const TYPE_ICON: Partial<Record<TxType, LucideIcon>> = {
@@ -133,7 +134,10 @@ export function TxCard({ tx, category: given, large, startFlipped, onDone }: TxC
   if (tx.demo) rows.push(['Record', 'Demo Data']);
   rows.push(['Added', when(tx.createdAt, tz)]);
 
-  const flip = () => setFlipped((f) => !f);
+  const flip = () => {
+    buzz(8);
+    setFlipped((f) => !f);
+  };
   const stop = (e: MouseEvent) => e.stopPropagation();
   const finish = () => {
     setFlipped(false);
@@ -178,8 +182,8 @@ export function TxCard({ tx, category: given, large, startFlipped, onDone }: TxC
             {...inertWhen(flipped)}
           >
             <span className="flex items-start gap-3">
-              <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-white/70" style={{ color: base }} aria-hidden>
-                <Icon size={20} strokeWidth={1.9} />
+              <span className="grid size-11 shrink-0 place-items-center rounded-2xl bg-white/80 shadow-sm" style={{ color: base }} aria-hidden>
+                {category ? <span className="text-[1.35rem] leading-none">{categoryEmoji(category)}</span> : <Icon size={20} strokeWidth={1.9} />}
               </span>
               <span className="min-w-0 flex-1">
                 <span className="block truncate text-[15px] font-semibold leading-tight">{title}</span>
