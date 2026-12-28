@@ -202,7 +202,7 @@ export function TxCard({ tx, category: given, large, startFlipped, onDone }: TxC
                 </span>
               </span>
               <span className="flex flex-col items-end gap-1">
-                {tx.demo && <span className="whitespace-nowrap rounded-full bg-blue-950 px-2 py-0.5 text-[10px] font-semibold text-white">Demo Data</span>}
+                {tx.demo && <span className="whitespace-nowrap rounded-full bg-mint-950 px-2 py-0.5 text-[10px] font-semibold text-white">Demo Data</span>}
                 {(reason || deleted) && <span className="rounded-full bg-white/80 px-2 py-0.5 text-[10px] font-medium text-ink/80">{deleted ? 'Deleted' : reason}</span>}
               </span>
             </span>

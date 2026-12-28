@@ -4,10 +4,10 @@
 
 :root {
   color-scheme: light;
-  --brand: #1272b8;
-  --blue-950: #082b52;
-  --blue-900: #0b3d70;
-  --blue-800: #0b5798;
+  --brand: #0f7a57;
+  --mint-950: #06251b;
+  --mint-900: #0a3a2b;
+  --mint-800: #0d5640;
   --orange: #f07820;
 }
 
@@ -17,9 +17,9 @@
     -webkit-tap-highlight-color: transparent;
   }
   body {
-    @apply bg-blue-950 font-sans text-ink antialiased;
-    /* The blue frame: deep at the top, lifting into the lighter brand blue. */
-    background-image: linear-gradient(180deg, #082b52 0%, #0b3d70 38%, #0b5798 100%);
+    @apply bg-mint-950 font-sans text-ink antialiased;
+    /* The mint frame: deep forest at the top, lifting into a fresher green. */
+    background-image: linear-gradient(180deg, #06251b 0%, #0a3a2b 38%, #0d5640 100%);
     background-attachment: fixed;
     overscroll-behavior-y: none;
   }
@@ -39,7 +39,7 @@
     font: inherit;
   }
   ::selection {
-    background: rgba(33, 142, 208, 0.28);
+    background: rgba(23, 166, 115, 0.28);
   }
 }
 
@@ -60,7 +60,7 @@
   }
   .sticker[aria-pressed='true'],
   .sticker.is-on {
-    @apply border-blue-950 bg-blue-950 text-white;
+    @apply border-mint-950 bg-mint-950 text-white;
   }
   .sticker:active {
     transform: scale(0.96);
@@ -70,8 +70,8 @@
     transition: border-color 120ms ease, box-shadow 120ms ease;
   }
   .field:focus {
-    @apply border-blue-600 outline-none;
-    box-shadow: 0 0 0 3px rgba(33, 142, 208, 0.18);
+    @apply border-mint-600 outline-none;
+    box-shadow: 0 0 0 3px rgba(23, 166, 115, 0.2);
   }
   .btn {
     @apply inline-flex items-center justify-center gap-2 rounded-2xl px-4 py-2.5 text-sm font-semibold transition;
@@ -81,13 +81,13 @@
   }
   /* Orange asks for the main action. Dark text on it keeps the contrast readable. */
   .btn-primary {
-    @apply btn bg-orange-600 text-blue-950 hover:bg-orange-400 disabled:opacity-50;
+    @apply btn bg-orange-600 text-mint-950 hover:bg-orange-400 disabled:opacity-50;
   }
   .btn-blue {
     @apply btn bg-blue-700 text-white hover:bg-blue-800 disabled:opacity-50;
   }
   .btn-quiet {
-    @apply btn border border-hairline bg-white text-ink hover:border-blue-400 hover:bg-blue-100;
+    @apply btn border border-hairline bg-white text-ink hover:border-mint-400 hover:bg-mint-100;
   }
 }
 
@@ -119,7 +119,7 @@ dialog.sheet {
   }
 }
 dialog.sheet::backdrop {
-  background: rgba(8, 43, 82, 0.62);
+  background: rgba(6, 37, 27, 0.62);
   backdrop-filter: blur(5px);
 }
 dialog.sheet[open] {

@@ -65,7 +65,7 @@ export function IpoPage() {
       <dl className="grid grid-cols-2 gap-4 sm:grid-cols-4">
         <Stat label="Blocked for IPOs" value={blocked} tone="#C95A13" hint="Not part of your spending" />
         <Stat label="Open applications" value={String(open)} />
-        <button type="button" className="rounded-2xl text-left ring-offset-2 hover:bg-blue-100/50" onClick={() => setDialog({ kind: 'profit', views: views.filter((v) => v.ipo.outcome === 'allotted') })}>
+        <button type="button" className="rounded-2xl text-left ring-offset-2 hover:bg-mint-100/50" onClick={() => setDialog({ kind: 'profit', views: views.filter((v) => v.ipo.outcome === 'allotted') })}>
           <Stat label="Realised profit or loss" value={`${netPL >= 0 ? '+' : '−'}${formatINR(Math.abs(netPL))}`} tone={netPL < 0 ? '#D94B4B' : '#087A57'} hint="After all charges. Tap to see where it went" />
         </button>
         <Stat label="Applications" value={String(views.length)} />
@@ -137,7 +137,7 @@ function IpoCard({ view, onOpen }: { view: IpoView; onOpen: (d: Dialog) => void 
           <h2 className="flex items-center gap-2 text-lg font-semibold tracking-tight">
             <Rocket size={17} className="shrink-0 text-brand" aria-hidden />
             <span className="truncate">{ipo.company}</span>
-            {ipo.demo && <span className="rounded-full bg-blue-950 px-2 py-0.5 text-[10px] font-semibold text-white">Demo Data</span>}
+            {ipo.demo && <span className="rounded-full bg-mint-950 px-2 py-0.5 text-[10px] font-semibold text-white">Demo Data</span>}
           </h2>
           <p className="mt-1 text-sm text-mute">
             Applied {dateLabel(ipo.appliedDate)} · {ipo.sharesApplied} {ipo.sharesApplied === 1 ? 'share' : 'shares'} at {formatINR(ipo.issuePrice, { alwaysDecimals: ipo.issuePrice % 100 !== 0 })}
@@ -153,7 +153,7 @@ function IpoCard({ view, onOpen }: { view: IpoView; onOpen: (d: Dialog) => void 
       <ol className="mt-4 flex flex-wrap gap-x-1 gap-y-2" aria-label="Status">
         {steps.map((s, i) => (
           <li key={s.stage} className="flex items-center gap-1 text-xs" aria-current={s.state === 'current' ? 'step' : undefined}>
-            <span className={`grid size-5 place-items-center rounded-full border text-[10px] font-bold ${s.state === 'done' ? 'border-green-600 bg-green-600 text-white' : s.state === 'current' ? 'border-orange-600 bg-orange-600 text-blue-950' : 'border-hairline bg-surface text-mute'}`} aria-hidden>
+            <span className={`grid size-5 place-items-center rounded-full border text-[10px] font-bold ${s.state === 'done' ? 'border-green-600 bg-green-600 text-white' : s.state === 'current' ? 'border-orange-600 bg-orange-600 text-mint-950' : 'border-hairline bg-surface text-mute'}`} aria-hidden>
               {s.state === 'done' ? <Check size={11} strokeWidth={3} /> : i + 1}
             </span>
             <span className={s.state === 'upcoming' ? 'text-mute' : 'font-medium'}>{s.label}</span>
@@ -172,7 +172,7 @@ function IpoCard({ view, onOpen }: { view: IpoView; onOpen: (d: Dialog) => void 
           <Stat label="Sale proceeds" value={view.proceeds} />
           <Stat label="Charges" value={view.charges} tone="#C95A13" />
           <Stat label="Gross profit or loss" value={`${view.grossPL >= 0 ? '+' : '−'}${formatINR(Math.abs(view.grossPL))}`} tone={view.grossPL < 0 ? '#D94B4B' : '#087A57'} />
-          <button type="button" className="min-w-0 rounded-2xl text-left hover:bg-blue-100/50" onClick={() => onOpen({ kind: 'profit', views: [view] })}>
+          <button type="button" className="min-w-0 rounded-2xl text-left hover:bg-mint-100/50" onClick={() => onOpen({ kind: 'profit', views: [view] })}>
             <Stat label="Net profit or loss" value={`${view.netPL >= 0 ? '+' : '−'}${formatINR(Math.abs(view.netPL))}`} tone={view.netPL < 0 ? '#D94B4B' : '#087A57'} hint="Tap to see where it went" />
           </button>
           {view.unrealised !== null && <Stat label="Unrealised on held shares" value={`${view.unrealised >= 0 ? '+' : '−'}${formatINR(Math.abs(view.unrealised))}`} tone={view.unrealised < 0 ? '#D94B4B' : '#087A57'} hint="At the price you entered" />}
@@ -512,7 +512,7 @@ function SaleForm({ view, tx, today, onClose }: { view: IpoView; tx?: Transactio
           {CHARGE_LABELS.map(({ key, label }) => <TextMoney key={key} label={label} value={charges[key]} onChange={(v) => setCharges((c) => ({ ...c, [key]: v }))} />)}
         </div>
       </fieldset>
-      <dl className="rounded-xl bg-blue-100/60 p-3 text-sm">
+      <dl className="rounded-xl bg-mint-100/60 p-3 text-sm">
         <div className="flex justify-between"><dt>Sale amount</dt><dd className="money">{formatINR(gross)}</dd></div>
         <div className="flex justify-between"><dt>Total charges</dt><dd className="money text-orange-700">−{formatINR(totalCharges)}</dd></div>
         <div className="flex justify-between border-t border-hairline pt-1 font-semibold"><dt>You receive</dt><dd className="money">{formatINR(proceeds)}</dd></div>

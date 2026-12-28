@@ -104,7 +104,7 @@ export function Shell({ children }: { children: ReactNode }) {
   const chip = mode === 'real' ? <SyncChip /> : <SampleChip />;
   const tab = (i: NavItem) => (
     <li key={i.to}>
-      <NavLink to={i.to} end={i.to === '/'} className={({ isActive }) => `flex h-full flex-col items-center justify-start gap-1 py-2.5 text-[10.5px] font-medium ${isActive ? 'text-white' : 'text-blue-300'}`}>
+      <NavLink to={i.to} end={i.to === '/'} className={({ isActive }) => `flex h-full flex-col items-center justify-start gap-1 py-2.5 text-[10.5px] font-medium ${isActive ? 'text-white' : 'text-mint-300'}`}>
         {({ isActive }) => (
           <>
             <i.icon size={19} strokeWidth={isActive ? 2.2 : 1.8} aria-hidden />
@@ -116,7 +116,7 @@ export function Shell({ children }: { children: ReactNode }) {
     </li>
   );
   const link = (item: NavItem, onClick?: () => void) => (
-    <NavLink key={item.to} to={item.to} end={item.to === '/'} onClick={onClick} className={({ isActive }) => `${linkBase} ${isActive ? 'bg-blue-700 text-white shadow-sm' : 'text-blue-100/85 hover:bg-white/10 hover:text-white'}`}>
+    <NavLink key={item.to} to={item.to} end={item.to === '/'} onClick={onClick} className={({ isActive }) => `${linkBase} ${isActive ? 'bg-mint-700 text-white shadow-sm' : 'text-mint-100/85 hover:bg-white/10 hover:text-white'}`}>
       <item.icon size={18} strokeWidth={1.8} aria-hidden />
       {item.label}
     </NavLink>
@@ -133,7 +133,7 @@ export function Shell({ children }: { children: ReactNode }) {
         <nav aria-label="Main" className="flex flex-col gap-4">
           {GROUPS.map((g) => (
             <div key={g.name} className="flex flex-col gap-0.5">
-              <p className="px-3 pb-1 text-[11px] font-medium text-blue-300/80">{g.name}</p>
+              <p className="px-3 pb-1 text-[11px] font-medium text-mint-300/80">{g.name}</p>
               {g.items.map((i) => link(i))}
             </div>
           ))}
@@ -144,7 +144,7 @@ export function Shell({ children }: { children: ReactNode }) {
       <div className="min-w-0">
         <OfflineBanner />
         {/* Mobile top bar */}
-        <header className="sticky top-0 z-30 flex items-center justify-between bg-blue-950/90 px-3 py-2 text-white backdrop-blur md:hidden">
+        <header className="sticky top-0 z-30 flex items-center justify-between bg-mint-950/90 px-3 py-2 text-white backdrop-blur md:hidden">
           <div className="flex items-center gap-1.5">
             {logo}
             <span className="text-lg font-semibold tracking-tight">Money</span>
@@ -170,17 +170,17 @@ export function Shell({ children }: { children: ReactNode }) {
       </div>
 
       {/* Mobile tab bar */}
-      <nav aria-label="Main" className="safe-bottom fixed inset-x-0 bottom-0 z-30 bg-blue-950/95 backdrop-blur md:hidden">
+      <nav aria-label="Main" className="safe-bottom fixed inset-x-0 bottom-0 z-30 bg-mint-950/95 backdrop-blur md:hidden">
         <ul className="mx-auto grid max-w-xl grid-cols-5 items-stretch">
           {BOTTOM_LEFT.map((i) => tab(i))}
           <li className="flex items-center justify-center">
-            <button type="button" aria-label="Add entry" onClick={() => openForm()} className="-mt-7 grid size-12 place-items-center rounded-full bg-orange-600 text-blue-950 shadow-lift ring-4 ring-blue-950">
+            <button type="button" aria-label="Add entry" onClick={() => openForm()} className="-mt-7 grid size-12 place-items-center rounded-full bg-orange-600 text-mint-950 shadow-lift ring-4 ring-mint-950">
               <Plus size={22} strokeWidth={2.4} aria-hidden />
             </button>
           </li>
           {BOTTOM_RIGHT.map((i) => tab(i))}
           <li>
-            <button type="button" onClick={() => setMore(true)} aria-label="More" className={`flex h-full w-full flex-col items-center justify-start gap-1 py-2.5 text-[10.5px] font-medium ${inMore ? 'text-white' : 'text-blue-300'}`}>
+            <button type="button" onClick={() => setMore(true)} aria-label="More" className={`flex h-full w-full flex-col items-center justify-start gap-1 py-2.5 text-[10.5px] font-medium ${inMore ? 'text-white' : 'text-mint-300'}`}>
               <Ellipsis size={19} strokeWidth={inMore ? 2.2 : 1.8} aria-hidden />
               More
               <span aria-hidden className={`h-0.5 w-4 rounded-full ${inMore ? 'bg-orange-600' : 'bg-transparent'}`} />
@@ -194,10 +194,10 @@ export function Shell({ children }: { children: ReactNode }) {
           {GROUPS.map((g) => (
             <div key={g.name}>
               <p className="mb-2 text-xs text-mute">{g.name}</p>
-              <div className="grid grid-cols-2 gap-2 [&_a]:text-ink [&_a:hover]:bg-blue-100 [&_a.bg-blue-700]:text-white">{g.items.filter((i) => !BOTTOM.some((b) => b.to === i.to)).map((i) => link(i, () => setMore(false)))}</div>
+              <div className="grid grid-cols-2 gap-2 [&_a]:text-ink [&_a:hover]:bg-mint-100 [&_a.bg-mint-700]:text-white">{g.items.filter((i) => !BOTTOM.some((b) => b.to === i.to)).map((i) => link(i, () => setMore(false)))}</div>
             </div>
           ))}
-          <div className="grid grid-cols-2 gap-2 [&_a]:text-ink [&_a:hover]:bg-blue-100 [&_a.bg-blue-700]:text-white">{link({ to: '/settings', label: 'Settings', icon: Settings }, () => setMore(false))}</div>
+          <div className="grid grid-cols-2 gap-2 [&_a]:text-ink [&_a:hover]:bg-mint-100 [&_a.bg-mint-700]:text-white">{link({ to: '/settings', label: 'Settings', icon: Settings }, () => setMore(false))}</div>
         </nav>
       </Modal>
 

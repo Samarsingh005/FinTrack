@@ -9,15 +9,15 @@ import { Modal } from './Modal';
 
 export function PageHeader({ title, subtitle, actions }: { title: string; subtitle?: ReactNode; actions?: ReactNode }) {
   return (
-    <header className="on-blue relative overflow-hidden rounded-3xl px-5 py-5 text-white shadow-card md:px-7 md:py-6" style={{ backgroundImage: 'linear-gradient(135deg, #0B5798 0%, #0B3D70 55%, #082B52 100%)' }}>
-      <span aria-hidden className="pointer-events-none absolute -right-10 -top-12 h-40 w-40 rounded-full bg-blue-400/25 blur-2xl" />
+    <header className="on-blue relative overflow-hidden rounded-3xl px-5 py-5 text-white shadow-card md:px-7 md:py-6" style={{ backgroundImage: 'linear-gradient(135deg, #0F7A57 0%, #0A3A2B 55%, #06251B 100%)' }}>
+      <span aria-hidden className="pointer-events-none absolute -right-10 -top-12 h-40 w-40 rounded-full bg-mint-400/25 blur-2xl" />
       <span aria-hidden className="pointer-events-none absolute -bottom-14 right-24 h-32 w-32 rounded-full bg-orange-600/20 blur-2xl" />
       <div className="relative flex flex-wrap items-end justify-between gap-4">
         <div className="min-w-0">
           <h1 className="text-2xl font-semibold tracking-tight md:text-3xl">{title}</h1>
-          {subtitle && <div className="mt-1.5 text-sm text-blue-100/90 [&_.text-mute]:text-blue-100/80">{subtitle}</div>}
+          {subtitle && <div className="mt-1.5 text-sm text-mint-100/90 [&_.text-mute]:text-mint-100/80">{subtitle}</div>}
         </div>
-        {actions && <div className="flex flex-wrap items-center gap-2 [&_[role=radiogroup]]:border-white/25 [&_[role=radiogroup]]:bg-white/10 [&_[role=radio]]:text-blue-100 [&_[role=radio]:hover]:text-white [&_[role=radio][aria-checked=true]]:bg-white [&_[role=radio][aria-checked=true]]:text-blue-950">{actions}</div>}
+        {actions && <div className="flex flex-wrap items-center gap-2 [&_[role=radiogroup]]:border-white/25 [&_[role=radiogroup]]:bg-white/10 [&_[role=radio]]:text-mint-100 [&_[role=radio]:hover]:text-white [&_[role=radio][aria-checked=true]]:bg-white [&_[role=radio][aria-checked=true]]:text-mint-950">{actions}</div>}
       </div>
     </header>
   );

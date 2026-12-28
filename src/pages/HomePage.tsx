@@ -97,12 +97,12 @@ export function HomePage() {
 
   return (
     <div className="space-y-10">
-      <section aria-labelledby="salary" className="on-blue relative overflow-hidden rounded-3xl p-5 text-white shadow-lift md:p-7" style={{ backgroundImage: 'linear-gradient(135deg, #1272B8 0%, #0B3D70 60%, #082B52 100%)' }}>
+      <section aria-labelledby="salary" className="on-blue relative overflow-hidden rounded-3xl p-5 text-white shadow-lift md:p-7" style={{ backgroundImage: 'linear-gradient(135deg, #12906A 0%, #0A3A2B 60%, #06251B 100%)' }}>
         <span aria-hidden className="pointer-events-none absolute -right-12 -top-16 h-52 w-52 rounded-full bg-green-400/25 blur-3xl" />
         <div className="relative">
           <div className="flex flex-wrap items-baseline justify-between gap-2">
-            <h1 id="salary" className="text-sm font-medium text-blue-100">Salary left for {monthLabel(month, false)}</h1>
-            <p className="text-xs text-blue-100/90">Previous savings <span className="money ml-1 font-semibold text-white">{formatINR(previous)}</span></p>
+            <h1 id="salary" className="text-sm font-medium text-mint-100">Salary left for {monthLabel(month, false)}</h1>
+            <p className="text-xs text-mint-100/90">Previous savings <span className="money ml-1 font-semibold text-white">{formatINR(previous)}</span></p>
           </div>
           <p className={`money mt-2 text-[2.9rem] font-semibold leading-none tracking-tight sm:text-6xl ${overspent ? 'text-orange-400' : 'text-white'}`}>{overspent ? '−' : ''}{formatINR(Math.abs(salary.remaining))}</p>
           {!overspent && received > 0 && daysLeft > 0 && salary.remaining > 0 && (
@@ -111,7 +111,7 @@ export function HomePage() {
             </p>
           )}
           {received === 0 && salary.spent + salary.invested === 0 ? (
-            <p className="mt-4 text-sm text-blue-100">No salary recorded for {monthLabel(month, false)} yet. <Link to="/income" className="font-semibold text-white underline underline-offset-4">Add it from Income</Link>.</p>
+            <p className="mt-4 text-sm text-mint-100">No salary recorded for {monthLabel(month, false)} yet. <Link to="/income" className="font-semibold text-white underline underline-offset-4">Add it from Income</Link>.</p>
           ) : (
             <>
               <div className="mt-5 flex h-3 overflow-hidden rounded-full bg-white/15" role="img" aria-label={`Of ${formatINR(received)} salary: ${formatINR(salary.spent)} spent, ${formatINR(salary.invested)} invested, ${formatINR(salary.remaining)} left`}>
@@ -120,23 +120,23 @@ export function HomePage() {
                 <span style={{ width: pct(Math.max(salary.remaining, 0)) }} className={overspent ? 'bg-red-400' : 'bg-green-400'} />
               </div>
               <dl className="mt-5 grid grid-cols-3 gap-4">
-                <div><dt className="text-xs text-blue-100">Monthly salary</dt><dd className="money mt-1 text-lg font-semibold">{formatINR(received)}</dd></div>
-                <div><dt className="text-xs text-blue-100">Spent from salary</dt><dd className="money mt-1 text-lg font-semibold text-orange-400">{formatINR(salary.spent)}</dd></div>
-                <div><dt className="text-xs text-blue-100">{overspent ? 'Over by' : 'Remaining'}</dt><dd className="money mt-1 text-lg font-semibold text-green-400">{formatINR(Math.abs(salary.remaining))}</dd></div>
+                <div><dt className="text-xs text-mint-100">Monthly salary</dt><dd className="money mt-1 text-lg font-semibold">{formatINR(received)}</dd></div>
+                <div><dt className="text-xs text-mint-100">Spent from salary</dt><dd className="money mt-1 text-lg font-semibold text-orange-400">{formatINR(salary.spent)}</dd></div>
+                <div><dt className="text-xs text-mint-100">{overspent ? 'Over by' : 'Remaining'}</dt><dd className="money mt-1 text-lg font-semibold text-green-400">{formatINR(Math.abs(salary.remaining))}</dd></div>
               </dl>
             </>
           )}
           {(salary.invested > 0 || blocked > 0) && (
             <ul className="mt-4 flex flex-wrap gap-2 text-xs">
               {salary.invested > 0 && <li className="rounded-full bg-white/15 px-3 py-1">Invested from salary <span className="money font-semibold">{formatINR(salary.invested)}</span></li>}
-              {blocked > 0 && <li className="rounded-full bg-orange-600 px-3 py-1 font-medium text-blue-950">Blocked for IPOs <span className="money font-semibold">{formatINR(blocked)}</span></li>}
+              {blocked > 0 && <li className="rounded-full bg-orange-600 px-3 py-1 font-medium text-mint-950">Blocked for IPOs <span className="money font-semibold">{formatINR(blocked)}</span></li>}
             </ul>
           )}
         </div>
       </section>
 
       <section aria-label="Quick actions" className="grid grid-cols-3 gap-3">
-        <button type="button" className="tile bg-orange-600 text-blue-950" onClick={() => openForm({ type: 'expense' })}><span className="tile-icon bg-white/40"><Plus size={20} aria-hidden /></span> Add expense</button>
+        <button type="button" className="tile bg-orange-600 text-mint-950" onClick={() => openForm({ type: 'expense' })}><span className="tile-icon bg-white/40"><Plus size={20} aria-hidden /></span> Add expense</button>
         <button type="button" className="tile bg-green-100 text-green-800" onClick={() => openForm({ type: 'income' })}><span className="tile-icon bg-white"><ArrowUpRight size={20} aria-hidden /></span> Add income</button>
         <Link to="/ipo" className="tile bg-blue-100 text-blue-800"><span className="tile-icon bg-white"><Rocket size={20} aria-hidden /></span> IPOs</Link>
       </section>
