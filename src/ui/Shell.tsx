@@ -116,7 +116,7 @@ export function Shell({ children }: { children: ReactNode }) {
     </li>
   );
   const link = (item: NavItem, onClick?: () => void) => (
-    <NavLink key={item.to} to={item.to} end={item.to === '/'} onClick={onClick} className={({ isActive }) => `${linkBase} ${isActive ? 'bg-mint-700 text-white shadow-sm' : 'text-mint-100/85 hover:bg-white/10 hover:text-white'}`}>
+    <NavLink key={item.to} to={item.to} end={item.to === '/'} onClick={onClick} className={({ isActive }) => `${linkBase} ${isActive ? 'bg-lime-400 text-mint-950 shadow-sm' : 'text-mint-100/85 hover:bg-white/10 hover:text-white'}`}>
       <item.icon size={18} strokeWidth={1.8} aria-hidden />
       {item.label}
     </NavLink>
@@ -144,7 +144,7 @@ export function Shell({ children }: { children: ReactNode }) {
       <div className="min-w-0">
         <OfflineBanner />
         {/* Mobile top bar */}
-        <header className="sticky top-0 z-30 flex items-center justify-between bg-mint-950/90 px-3 py-2 text-white backdrop-blur md:hidden">
+        <header className="sticky top-0 z-30 flex items-center justify-between bg-mint-900/95 px-3 py-2 text-white backdrop-blur md:hidden">
           <div className="flex items-center gap-1.5">
             {logo}
             <span className="text-lg font-semibold tracking-tight">Money</span>
@@ -170,7 +170,7 @@ export function Shell({ children }: { children: ReactNode }) {
       </div>
 
       {/* Mobile tab bar */}
-      <nav aria-label="Main" className="safe-bottom fixed inset-x-0 bottom-0 z-30 bg-mint-950/95 backdrop-blur md:hidden">
+      <nav aria-label="Main" className="safe-bottom fixed inset-x-0 bottom-0 z-30 bg-mint-900/95 backdrop-blur md:hidden">
         <ul className="mx-auto grid max-w-xl grid-cols-5 items-stretch">
           {BOTTOM_LEFT.map((i) => tab(i))}
           <li className="flex items-center justify-center">
@@ -194,10 +194,10 @@ export function Shell({ children }: { children: ReactNode }) {
           {GROUPS.map((g) => (
             <div key={g.name}>
               <p className="mb-2 text-xs text-mute">{g.name}</p>
-              <div className="grid grid-cols-2 gap-2 [&_a]:text-ink [&_a:hover]:bg-mint-100 [&_a.bg-mint-700]:text-white">{g.items.filter((i) => !BOTTOM.some((b) => b.to === i.to)).map((i) => link(i, () => setMore(false)))}</div>
+              <div className="grid grid-cols-2 gap-2 [&_a]:text-ink [&_a:hover]:bg-mint-100 [&_a.bg-lime-400]:text-mint-950">{g.items.filter((i) => !BOTTOM.some((b) => b.to === i.to)).map((i) => link(i, () => setMore(false)))}</div>
             </div>
           ))}
-          <div className="grid grid-cols-2 gap-2 [&_a]:text-ink [&_a:hover]:bg-mint-100 [&_a.bg-mint-700]:text-white">{link({ to: '/settings', label: 'Settings', icon: Settings }, () => setMore(false))}</div>
+          <div className="grid grid-cols-2 gap-2 [&_a]:text-ink [&_a:hover]:bg-mint-100 [&_a.bg-lime-400]:text-mint-950">{link({ to: '/settings', label: 'Settings', icon: Settings }, () => setMore(false))}</div>
         </nav>
       </Modal>
 

@@ -6,8 +6,8 @@
   color-scheme: light;
   --brand: #0f7a57;
   --mint-950: #06251b;
-  --mint-900: #0a3a2b;
-  --mint-800: #0d5640;
+  --mint-900: #0a5c40;
+  --mint-800: #0b7650;
   --orange: #f07820;
 }
 
@@ -18,8 +18,8 @@
   }
   body {
     @apply bg-mint-950 font-sans text-ink antialiased;
-    /* The mint frame: deep forest at the top, lifting into a fresher green. */
-    background-image: linear-gradient(180deg, #06251b 0%, #0a3a2b 38%, #0d5640 100%);
+    /* The green frame: rich emerald at the top, brightening toward the bottom. */
+    background-image: linear-gradient(180deg, #0a5c40 0%, #0b7650 45%, #0d8559 100%);
     background-attachment: fixed;
     overscroll-behavior-y: none;
   }
@@ -60,7 +60,7 @@
   }
   .sticker[aria-pressed='true'],
   .sticker.is-on {
-    @apply border-mint-950 bg-mint-950 text-white;
+    @apply border-lime-400 bg-lime-400 text-mint-950;
   }
   .sticker:active {
     transform: scale(0.96);
@@ -119,7 +119,7 @@ dialog.sheet {
   }
 }
 dialog.sheet::backdrop {
-  background: rgba(6, 37, 27, 0.62);
+  background: rgba(8, 70, 48, 0.62);
   backdrop-filter: blur(5px);
 }
 dialog.sheet[open] {

@@ -97,8 +97,8 @@ export function HomePage() {
 
   return (
     <div className="space-y-10">
-      <section aria-labelledby="salary" className="on-blue relative overflow-hidden rounded-3xl p-5 text-white shadow-lift md:p-7" style={{ backgroundImage: 'linear-gradient(135deg, #12906A 0%, #0A3A2B 60%, #06251B 100%)' }}>
-        <span aria-hidden className="pointer-events-none absolute -right-12 -top-16 h-52 w-52 rounded-full bg-green-400/25 blur-3xl" />
+      <section aria-labelledby="salary" className="on-blue relative overflow-hidden rounded-3xl p-5 text-white shadow-lift md:p-7" style={{ backgroundImage: 'linear-gradient(135deg, #0E9462 0%, #0A6A49 55%, #07503A 100%)' }}>
+        <span aria-hidden className="pointer-events-none absolute -right-12 -top-16 h-52 w-52 rounded-full bg-lime-400/30 blur-3xl" />
         <div className="relative">
           <div className="flex flex-wrap items-baseline justify-between gap-2">
             <h1 id="salary" className="text-sm font-medium text-mint-100">Salary left for {monthLabel(month, false)}</h1>
@@ -117,12 +117,12 @@ export function HomePage() {
               <div className="mt-5 flex h-3 overflow-hidden rounded-full bg-white/15" role="img" aria-label={`Of ${formatINR(received)} salary: ${formatINR(salary.spent)} spent, ${formatINR(salary.invested)} invested, ${formatINR(salary.remaining)} left`}>
                 <span style={{ width: pct(salary.spent) }} className="bg-orange-600" />
                 <span style={{ width: pct(salary.invested) }} className="bg-blue-400" />
-                <span style={{ width: pct(Math.max(salary.remaining, 0)) }} className={overspent ? 'bg-red-400' : 'bg-green-400'} />
+                <span style={{ width: pct(Math.max(salary.remaining, 0)) }} className={overspent ? 'bg-red-400' : 'bg-lime-400'} />
               </div>
               <dl className="mt-5 grid grid-cols-3 gap-4">
                 <div><dt className="text-xs text-mint-100">Monthly salary</dt><dd className="money mt-1 text-lg font-semibold">{formatINR(received)}</dd></div>
                 <div><dt className="text-xs text-mint-100">Spent from salary</dt><dd className="money mt-1 text-lg font-semibold text-orange-400">{formatINR(salary.spent)}</dd></div>
-                <div><dt className="text-xs text-mint-100">{overspent ? 'Over by' : 'Remaining'}</dt><dd className="money mt-1 text-lg font-semibold text-green-400">{formatINR(Math.abs(salary.remaining))}</dd></div>
+                <div><dt className="text-xs text-mint-100">{overspent ? 'Over by' : 'Remaining'}</dt><dd className="money mt-1 text-lg font-semibold text-lime-400">{formatINR(Math.abs(salary.remaining))}</dd></div>
               </dl>
             </>
           )}
@@ -137,7 +137,7 @@ export function HomePage() {
 
       <section aria-label="Quick actions" className="grid grid-cols-3 gap-3">
         <button type="button" className="tile bg-orange-600 text-mint-950" onClick={() => openForm({ type: 'expense' })}><span className="tile-icon bg-white/40"><Plus size={20} aria-hidden /></span> Add expense</button>
-        <button type="button" className="tile bg-green-100 text-green-800" onClick={() => openForm({ type: 'income' })}><span className="tile-icon bg-white"><ArrowUpRight size={20} aria-hidden /></span> Add income</button>
+        <button type="button" className="tile bg-lime-100 text-mint-900" onClick={() => openForm({ type: 'income' })}><span className="tile-icon bg-white"><ArrowUpRight size={20} aria-hidden /></span> Add income</button>
         <Link to="/ipo" className="tile bg-blue-100 text-blue-800"><span className="tile-icon bg-white"><Rocket size={20} aria-hidden /></span> IPOs</Link>
       </section>
 

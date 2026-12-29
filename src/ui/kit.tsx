@@ -7,10 +7,18 @@ import { Modal } from './Modal';
 
 /** Small shared building blocks, so every screen reads the same way. */
 
+/** Each page gets its own shade of green, picked from its title, so the headers are not all one colour. */
+const HEADER_GREENS = [
+  'linear-gradient(135deg, #0B8A5C 0%, #0A6A49 55%, #08533F 100%)',
+  'linear-gradient(135deg, #0B8577 0%, #0A6A66 55%, #0A5256 100%)',
+  'linear-gradient(135deg, #2F8A3A 0%, #1F6B35 55%, #124F2A 100%)',
+];
+const headerGreen = (title: string) => HEADER_GREENS[[...title].reduce((n, c) => n + c.charCodeAt(0), 0) % HEADER_GREENS.length];
+
 export function PageHeader({ title, subtitle, actions }: { title: string; subtitle?: ReactNode; actions?: ReactNode }) {
   return (
-    <header className="on-blue relative overflow-hidden rounded-3xl px-5 py-5 text-white shadow-card md:px-7 md:py-6" style={{ backgroundImage: 'linear-gradient(135deg, #0F7A57 0%, #0A3A2B 55%, #06251B 100%)' }}>
-      <span aria-hidden className="pointer-events-none absolute -right-10 -top-12 h-40 w-40 rounded-full bg-mint-400/25 blur-2xl" />
+    <header className="on-blue relative overflow-hidden rounded-3xl px-5 py-5 text-white shadow-card md:px-7 md:py-6" style={{ backgroundImage: headerGreen(title) }}>
+      <span aria-hidden className="pointer-events-none absolute -right-10 -top-12 h-40 w-40 rounded-full bg-lime-400/25 blur-2xl" />
       <span aria-hidden className="pointer-events-none absolute -bottom-14 right-24 h-32 w-32 rounded-full bg-orange-600/20 blur-2xl" />
       <div className="relative flex flex-wrap items-end justify-between gap-4">
         <div className="min-w-0">
