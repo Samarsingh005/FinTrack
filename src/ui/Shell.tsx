@@ -101,15 +101,19 @@ export function Shell({ children }: { children: ReactNode }) {
     </button>
   );
 
+  const todayLine = new Date().toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'short' });
+  const hour = new Date().getHours();
+  const greeting = hour < 12 ? 'Good morning' : hour < 17 ? 'Good afternoon' : 'Good evening';
   const chip = mode === 'real' ? <SyncChip /> : <SampleChip />;
   const tab = (i: NavItem) => (
     <li key={i.to}>
-      <NavLink to={i.to} end={i.to === '/'} className={({ isActive }) => `flex h-full flex-col items-center justify-start gap-1 py-2.5 text-[10.5px] font-medium ${isActive ? 'text-white' : 'text-mint-300'}`}>
+      <NavLink to={i.to} end={i.to === '/'} className="flex flex-col items-center gap-0.5 py-0.5 text-[10.5px] font-medium">
         {({ isActive }) => (
           <>
-            <i.icon size={19} strokeWidth={isActive ? 2.2 : 1.8} aria-hidden />
-            {i.label}
-            <span aria-hidden className={`h-0.5 w-4 rounded-full ${isActive ? 'bg-orange-600' : 'bg-transparent'}`} />
+            <span className={`grid h-8 w-14 place-items-center rounded-full transition-colors ${isActive ? 'bg-lime-400 text-mint-950' : 'text-mint-100'}`}>
+              <i.icon size={20} strokeWidth={isActive ? 2.3 : 1.8} aria-hidden />
+            </span>
+            <span className={isActive ? 'font-semibold text-white' : 'text-mint-100/80'}>{i.label}</span>
           </>
         )}
       </NavLink>
@@ -144,46 +148,56 @@ export function Shell({ children }: { children: ReactNode }) {
       <div className="min-w-0">
         <OfflineBanner />
         {/* Mobile top bar */}
-        <header className="sticky top-0 z-30 flex items-center justify-between bg-mint-900/95 px-3 py-2 text-white backdrop-blur md:hidden">
-          <div className="flex items-center gap-1.5">
+        <header className="hdr-art sticky top-0 z-30 flex items-center justify-between overflow-hidden bg-mint-900/95 px-3 pb-3.5 pt-2.5 text-white backdrop-blur md:hidden">
+          <div className="relative flex items-center gap-2">
             {logo}
-            <span className="text-lg font-semibold tracking-tight">Money</span>
+            <div className="leading-tight">
+              <span className="block font-display text-[1.35rem] font-bold tracking-tight">Money</span>
+              <span className="block text-[11px] text-mint-100/80">{todayLine}</span>
+            </div>
           </div>
-          <div className="flex items-center gap-1.5">
+          <div className="relative flex items-center gap-1.5">
             {chip}
-            <NotificationBell />
+            <span className="rounded-full bg-white/10 ring-1 ring-white/15"><NotificationBell /></span>
           </div>
         </header>
 
-        <div className="hidden items-center justify-end gap-3 px-8 pb-3 pt-5 text-white md:flex">
+        <div className="hidden items-center justify-between gap-3 px-8 pb-3 pt-5 text-white md:flex">
+          <div className="leading-tight">
+            <span className="block font-display text-xl font-bold tracking-tight">{greeting}</span>
+            <span className="block text-xs text-mint-100/80">{todayLine}</span>
+          </div>
+          <div className="flex items-center gap-3">
           {chip}
           <NotificationBell />
           <button type="button" className="btn-primary" onClick={() => openForm()}>
             <Plus size={16} aria-hidden /> Add entry
           </button>
+          </div>
         </div>
 
         {/* The content sits on a white sheet inside the blue frame. */}
-        <main key={mode} className="mode-swap mx-auto min-h-[70dvh] w-full max-w-6xl rounded-t-[28px] bg-obsidian px-4 pb-28 pt-5 text-ink shadow-lift md:mb-6 md:mr-6 md:min-h-[calc(100dvh-6rem)] md:rounded-[28px] md:px-8 md:pb-10 md:pt-7">
+        <main key={mode} className="mode-swap mx-auto min-h-[70dvh] w-full max-w-6xl rounded-t-[28px] bg-obsidian px-4 pb-32 pt-5 text-ink shadow-lift md:mb-6 md:mr-6 md:min-h-[calc(100dvh-6rem)] md:rounded-[28px] md:px-8 md:pb-10 md:pt-7">
           {children}
         </main>
       </div>
 
-      {/* Mobile tab bar */}
-      <nav aria-label="Main" className="safe-bottom fixed inset-x-0 bottom-0 z-30 bg-mint-900/95 backdrop-blur md:hidden">
-        <ul className="mx-auto grid max-w-xl grid-cols-5 items-stretch">
+      {/* Mobile tab bar: a floating glass pill with the + lifted out of the middle. */}
+      <nav aria-label="Main" className="pointer-events-none fixed inset-x-0 bottom-0 z-30 px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] md:hidden">
+        <ul className="pointer-events-auto mx-auto grid max-w-md grid-cols-5 items-center rounded-[30px] border border-white/15 bg-mint-900/95 px-1.5 py-1.5 shadow-lift backdrop-blur-xl">
           {BOTTOM_LEFT.map((i) => tab(i))}
           <li className="flex items-center justify-center">
-            <button type="button" aria-label="Add entry" onClick={() => openForm()} className="-mt-7 grid size-12 place-items-center rounded-full bg-orange-600 text-mint-950 shadow-lift ring-4 ring-mint-950">
-              <Plus size={22} strokeWidth={2.4} aria-hidden />
+            <button type="button" aria-label="Add entry" onClick={() => openForm()} className="-mt-9 grid size-14 place-items-center rounded-full bg-gradient-to-br from-orange-400 to-orange-600 text-mint-950 shadow-[0_12px_24px_-8px_rgba(240,120,32,0.8)] ring-[6px] ring-obsidian transition-transform active:scale-95">
+              <Plus size={26} strokeWidth={2.6} aria-hidden />
             </button>
           </li>
           {BOTTOM_RIGHT.map((i) => tab(i))}
           <li>
-            <button type="button" onClick={() => setMore(true)} aria-label="More" className={`flex h-full w-full flex-col items-center justify-start gap-1 py-2.5 text-[10.5px] font-medium ${inMore ? 'text-white' : 'text-mint-300'}`}>
-              <Ellipsis size={19} strokeWidth={inMore ? 2.2 : 1.8} aria-hidden />
-              More
-              <span aria-hidden className={`h-0.5 w-4 rounded-full ${inMore ? 'bg-orange-600' : 'bg-transparent'}`} />
+            <button type="button" onClick={() => setMore(true)} aria-label="More" className="flex w-full flex-col items-center gap-0.5 py-0.5 text-[10.5px] font-medium">
+              <span className={`grid h-8 w-14 place-items-center rounded-full transition-colors ${inMore ? 'bg-lime-400 text-mint-950' : 'text-mint-100'}`}>
+                <Ellipsis size={20} strokeWidth={inMore ? 2.3 : 1.8} aria-hidden />
+              </span>
+              <span className={inMore ? 'font-semibold text-white' : 'text-mint-100/80'}>More</span>
             </button>
           </li>
         </ul>

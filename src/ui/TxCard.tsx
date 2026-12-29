@@ -31,7 +31,7 @@ const when = (at: number, tz: string): string => `${dateLabel(localDateOf(at, tz
 
 function Row({ label, children }: { label: string; children: ReactNode }) {
   return (
-    <div className="grid grid-cols-[5.5rem_1fr] gap-2 py-1 text-xs">
+    <div className="grid grid-cols-[4.6rem_1fr] gap-2 py-[3px] text-[11.5px] leading-snug">
       <dt className="text-mute">{label}</dt>
       <dd className="min-w-0 break-words">{children}</dd>
     </div>
@@ -132,7 +132,7 @@ export function TxCard({ tx, category: given, large, startFlipped, onDone }: TxC
   if (reflection) rows.push(['Looking back', `${reflection.name} · ${reflection.hint}`]);
   if (tx.recurringId) rows.push(['From', 'a repeating entry']);
   if (tx.demo) rows.push(['Record', 'Demo Data']);
-  rows.push(['Added', when(tx.createdAt, tz)]);
+  if (tx.createdAt > 86_400_000) rows.push(['Added', when(tx.createdAt, tz)]);
 
   const flip = () => {
     buzz(8);
@@ -164,7 +164,7 @@ export function TxCard({ tx, category: given, large, startFlipped, onDone }: TxC
     }
   };
 
-  const action = 'inline-flex items-center gap-1 rounded-lg border border-hairline bg-surface px-2.5 py-1.5 text-xs font-medium hover:border-brand/40';
+  const action = 'inline-flex items-center justify-center gap-1.5 rounded-xl border border-hairline bg-white px-2 py-1.5 text-xs font-semibold hover:border-brand/40 active:scale-[0.97] [&>svg]:shrink-0';
 
   return (
     <>
@@ -218,8 +218,8 @@ export function TxCard({ tx, category: given, large, startFlipped, onDone }: TxC
             onKeyDown={onBackKey}
             {...inertWhen(!flipped)}
           >
-            <div className="thin-scroll min-h-0 flex-1 cursor-pointer overflow-y-auto px-4 pt-3">
-              <p className="mb-1 truncate text-sm font-semibold">{title}</p>
+            <div className="thin-scroll min-h-0 flex-1 cursor-pointer overflow-y-auto px-3.5 pt-2.5">
+              <p className="mb-0.5 truncate text-[13px] font-semibold">{title}</p>
               <dl className="divide-y divide-hairline">
                 {rows.map(([label, value]) => (
                   <Row key={label} label={label}>
@@ -248,7 +248,7 @@ export function TxCard({ tx, category: given, large, startFlipped, onDone }: TxC
                 </ul>
               )}
             </div>
-            <div className="flex flex-wrap items-center gap-1.5 border-t border-hairline px-3 py-2">
+            <div className="grid grid-cols-2 gap-1.5 border-t border-hairline bg-elevated/40 p-2">
               {deleted ? (
                 <button type="button" className={action} onClick={() => repo && void repo.restoreTransaction(tx.id).then(() => toast('Restored'))}>
                   <Undo2 size={13} aria-hidden /> Restore
@@ -266,7 +266,7 @@ export function TxCard({ tx, category: given, large, startFlipped, onDone }: TxC
                       <Undo2 size={13} aria-hidden /> Refund
                     </button>
                   )}
-                  <button type="button" className={`${action} ml-auto text-ruby`} onClick={() => setConfirm(true)}>
+                  <button type="button" className={`${action} text-ruby ${canRefund ? '' : 'col-span-2'}`} onClick={() => setConfirm(true)}>
                     <Trash2 size={13} aria-hidden /> Delete
                   </button>
                 </>

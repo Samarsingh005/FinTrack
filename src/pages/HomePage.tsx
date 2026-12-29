@@ -97,7 +97,9 @@ export function HomePage() {
 
   return (
     <div className="space-y-10">
-      <section aria-labelledby="salary" className="on-blue relative overflow-hidden rounded-3xl p-5 text-white shadow-lift md:p-7" style={{ backgroundImage: 'linear-gradient(135deg, #0E9462 0%, #0A6A49 55%, #07503A 100%)' }}>
+      {/* On a laptop the hero sits beside a column of quick actions, so the page reads as a dashboard. */}
+      <div className="space-y-10 lg:grid lg:grid-cols-[minmax(0,1fr)_21rem] lg:items-stretch lg:gap-6 lg:space-y-0">
+      <section aria-labelledby="salary" className="on-blue hdr-art relative overflow-hidden rounded-[28px] p-5 text-white shadow-lift md:p-7" style={{ backgroundImage: 'linear-gradient(135deg, #0E9462 0%, #0A6A49 55%, #07503A 100%)' }}>
         <span aria-hidden className="pointer-events-none absolute -right-12 -top-16 h-52 w-52 rounded-full bg-lime-400/30 blur-3xl" />
         <div className="relative">
           <div className="flex flex-wrap items-baseline justify-between gap-2">
@@ -135,14 +137,15 @@ export function HomePage() {
         </div>
       </section>
 
-      <section aria-label="Quick actions" className="grid grid-cols-3 gap-3">
+      <div className="space-y-10 lg:flex lg:flex-col lg:space-y-4">
+      <section aria-label="Quick actions" className="grid grid-cols-3 gap-3 lg:grid-cols-1 lg:[&_.tile]:justify-start lg:[&_.tile]:px-5">
         <button type="button" className="tile bg-orange-600 text-mint-950" onClick={() => openForm({ type: 'expense' })}><span className="tile-icon bg-white/40"><Plus size={20} aria-hidden /></span> Add expense</button>
         <button type="button" className="tile bg-lime-100 text-mint-900" onClick={() => openForm({ type: 'income' })}><span className="tile-icon bg-white"><ArrowUpRight size={20} aria-hidden /></span> Add income</button>
         <Link to="/ipo" className="tile bg-blue-100 text-blue-800"><span className="tile-icon bg-white"><Rocket size={20} aria-hidden /></span> IPOs</Link>
       </section>
 
       {reminders.length > 0 && (
-        <section aria-label="Coming up" className={`grid gap-3 ${reminders.length > 1 ? 'sm:grid-cols-2' : ''}`}>
+        <section aria-label="Coming up" className={`grid gap-3 lg:flex-1 lg:grid-cols-1 ${reminders.length > 1 ? 'sm:grid-cols-2' : ''}`}>
           {reminders.map((r) => (
             <Link key={r.key} to={r.to} className="panel flex items-start gap-3 border-orange-400/60 p-4 hover:border-orange-600">
               <span className="mt-0.5 grid size-8 shrink-0 place-items-center rounded-full bg-orange-100 text-orange-700" aria-hidden>{r.icon}</span>
@@ -151,6 +154,8 @@ export function HomePage() {
           ))}
         </section>
       )}
+      </div>
+      </div>
 
       <ReflectionPrompts />
 
