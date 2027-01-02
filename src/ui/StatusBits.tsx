@@ -80,13 +80,52 @@ export function OfflineBanner() {
   );
 }
 
-/** Asks before swapping in a new version, so an update never interrupts what you're typing. */
+/**
+ * Keeps the installed app fresh. It looks for a new version when the app opens, whenever you come back to it,
+ * when the phone gets internet, and every 10 minutes. A new version is applied by itself when nothing is open
+ * on screen; if you are in the middle of a form, it asks first so nothing you typed is lost.
+ */
+const CHECK_EVERY_MS = 10 * 60_000;
+
+function safeToReload(): boolean {
+  if (document.querySelector('dialog[open]')) return false;
+  const el = document.activeElement;
+  return !(el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement || el instanceof HTMLSelectElement);
+}
+
 export function UpdatePrompt() {
   const {
     needRefresh: [needRefresh, setNeedRefresh],
     offlineReady: [offlineReady, setOfflineReady],
     updateServiceWorker,
-  } = useRegisterSW();
+  } = useRegisterSW({
+    onRegisteredSW(_url, registration) {
+      if (!registration) return;
+      const check = () => {
+        if (navigator.onLine) void registration.update().catch(() => undefined);
+      };
+      check();
+      window.setInterval(check, CHECK_EVERY_MS);
+      window.addEventListener('online', check);
+      document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'visible') check();
+      });
+    },
+  });
+
+  // Apply a waiting update straight away when it is safe, and again whenever the app comes back into view.
+  useEffect(() => {
+    if (!needRefresh) return;
+    const tryApply = () => {
+      if (document.visibilityState === 'visible' && safeToReload()) void updateServiceWorker(true);
+    };
+    const id = window.setTimeout(tryApply, 1200);
+    document.addEventListener('visibilitychange', tryApply);
+    return () => {
+      window.clearTimeout(id);
+      document.removeEventListener('visibilitychange', tryApply);
+    };
+  }, [needRefresh, updateServiceWorker]);
 
   useEffect(() => {
     if (!offlineReady) return;

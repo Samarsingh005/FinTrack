@@ -1,6 +1,6 @@
 {
   "name": "finance-tracker",
-  "version": "1.5.0",
+  "version": "1.6.0",
   "description": "Personal Finance Tracker (PWA)",
   "main": "index.js",
   "scripts": {

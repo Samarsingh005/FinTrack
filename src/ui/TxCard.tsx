@@ -121,6 +121,7 @@ export function TxCard({ tx, category: given, large, startFlipped, onDone }: TxC
   if (tx.pool) rows.push([tx.type === 'transfer' ? 'From' : 'Pool', POOL_NAME[tx.pool]]);
   if (tx.toPool) rows.push(['To', POOL_NAME[tx.toPool]]);
   if (tx.liabilityId) rows.push(['Debt', books.liabilityById.get(tx.liabilityId)?.name ?? 'a debt']);
+  if (tx.tripId) rows.push(['Trip', books.tripById.get(tx.tripId)?.name ?? 'a deleted trip']);
   if (tx.incomeSource) rows.push(['Source', tx.incomeSource]);
   if (tx.salaryMonth) rows.push(['Salary for', tx.salaryMonth]);
   if (investment) rows.push(['Holding', investment]);

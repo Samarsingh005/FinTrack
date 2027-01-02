@@ -9,6 +9,7 @@ import { FUNDING_SOURCES, PAYMENT_METHODS, POOLS, REFLECTIONS, type CategorySpli
 import { ValidationError } from '../domain/validate';
 import { imageProblem, imageUrlProblem, prepareImage } from '../data/image';
 import { useBooks } from '../hooks/useBooks';
+import { TripForm } from './TripForm';
 import { useApp } from '../state';
 import { useUi } from '../state/ui';
 import { buzz } from './haptics';
@@ -75,6 +76,7 @@ interface FormState {
   splits: SplitLine[];
   imageRef: string;
   imageUrl: string;
+  tripId: string;
 }
 
 function initial(source: Transaction | TransactionDraft | null, type: TxType, tz: string): FormState {
@@ -106,6 +108,7 @@ function initial(source: Transaction | TransactionDraft | null, type: TxType, tz
     splits: s?.splits?.map((x) => ({ categoryId: x.categoryId, subcategory: x.subcategory ?? '', title: x.title ?? '', text: paiseToInput(x.amount) })) ?? [],
     imageRef: s?.imageRef ?? '',
     imageUrl: s?.imageUrl ?? '',
+    tripId: s?.tripId ?? '',
   };
 }
 
@@ -130,6 +133,7 @@ function TxFormDialog({ request, onClose }: { request: ReturnType<typeof useUi.g
   const [pendingImage, setPendingImage] = useState<{ data: ArrayBuffer; mime: string; preview: string } | null>(null);
   const [imageError, setImageError] = useState('');
   const [showMore, setShowMore] = useState(false);
+  const [newTrip, setNewTrip] = useState(false);
   const loadedFor = useRef<string | null>(null);
 
   // When editing, the record arrives a moment after the dialog opens.
@@ -280,6 +284,7 @@ function TxFormDialog({ request, onClose }: { request: ReturnType<typeof useUi.g
         imageRef,
         imageUrl: form.imageUrl.trim() || undefined,
         reflection: type === 'expense' ? form.reflection || undefined : undefined,
+        tripId: type === 'expense' ? form.tripId || undefined : undefined,
       };
       if (editing) {
         await repo.updateTransaction(editing.id, { ...common, status: editing.status });
@@ -356,6 +361,25 @@ function TxFormDialog({ request, onClose }: { request: ReturnType<typeof useUi.g
               {(id) => <input id={id} className="field" type="time" value={form.time} onChange={(e) => set('time', e.target.value)} />}
             </Field>
           </div>
+
+          {type === 'expense' && (
+            <Field label="Trip or event (optional)" hint="Groups this with the rest of a trip. Your balances don’t change.">
+              {(id) => (
+                <select
+                  id={id}
+                  className="field"
+                  value={form.tripId}
+                  onChange={(e) => (e.target.value === '__new' ? setNewTrip(true) : set('tripId', e.target.value))}
+                >
+                  <option value="">Not part of a trip</option>
+                  {[...books.trips].filter((t) => !t.deletedAt || t.id === form.tripId).sort((a, b) => b.endDate.localeCompare(a.endDate)).map((t) => (
+                    <option key={t.id} value={t.id}>{t.emoji ?? '✈️'} {t.name}</option>
+                  ))}
+                  <option value="__new">＋ New trip…</option>
+                </select>
+              )}
+            </Field>
+          )}
 
           {type === 'expense' ? (
             <ItemsEditor
@@ -561,6 +585,7 @@ function TxFormDialog({ request, onClose }: { request: ReturnType<typeof useUi.g
           </div>
         </form>
       )}
+      <TripForm open={newTrip} onClose={() => setNewTrip(false)} onSaved={(t) => set('tripId', t.id)} />
     </Modal>
   );
 }

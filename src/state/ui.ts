@@ -18,11 +18,14 @@ export interface FormRequest {
 interface UiState {
   form: FormRequest | null;
   detailId: string | null;
+  tripId: string | null;
   refundExpenseId: string | null;
   openForm(request?: FormRequest): void;
   closeForm(): void;
   openDetail(id: string): void;
   closeDetail(): void;
+  openTrip(id: string): void;
+  closeTrip(): void;
   openRefund(expenseId: string): void;
   closeRefund(): void;
 }
@@ -30,11 +33,14 @@ interface UiState {
 export const useUi = create<UiState>((set) => ({
   form: null,
   detailId: null,
+  tripId: null,
   refundExpenseId: null,
   openForm: (request = {}) => set({ form: request }),
   closeForm: () => set({ form: null }),
   openDetail: (id) => set({ detailId: id }),
   closeDetail: () => set({ detailId: null }),
+  openTrip: (id) => set({ tripId: id }),
+  closeTrip: () => set({ tripId: null }),
   openRefund: (expenseId) => set({ refundExpenseId: expenseId }),
   closeRefund: () => set({ refundExpenseId: null }),
 }));

@@ -5,12 +5,14 @@ import { dateLabel, monthEnd, monthKeyOf, monthStart } from '../domain/dates';
 import { activeFilterCount, applyFilter, emptyFilter, filterToParams, parseFilter, sortNewestFirst } from '../domain/filters';
 import { summarizePeriod } from '../domain/ledger';
 import { formatINR } from '../domain/money';
-import type { Transaction, TxType } from '../domain/types';
+import type { TxType } from '../domain/types';
 import { useBooks, useToday } from '../hooks/useBooks';
 import { useUi } from '../state/ui';
 import { FilterSheet } from '../ui/FilterSheet';
 import { Chip, EmptyState, MonthSwitch, PageHeader } from '../ui/kit';
+import { TripCard } from '../ui/TripCard';
 import { TxCard } from '../ui/TxCard';
+import { groupFeed, type FeedItem } from '../domain/trips';
 import { TYPE_NAMES } from '../domain/reports';
 
 const KINDS = {
@@ -59,11 +61,15 @@ export function TransactionsPage({ kind }: { kind: 'expense' | 'income' | 'all' 
     return sortNewestFirst(applyFilter(items, filter, books.categoryById));
   }, [books.visible, books.categoryById, config.types, monthly, month, filter]);
 
-  const groups = useMemo(() => {
-    const byDate = new Map<string, Transaction[]>();
-    for (const t of list.slice(0, shown)) byDate.set(t.date, [...(byDate.get(t.date) ?? []), t]);
-    return [...byDate.entries()];
-  }, [list, shown]);
+  // Trips stand in for their entries on the trip's end date. Only the plain list is grouped: a search or filter shows the real entries.
+  const hasTrips = kind !== 'income' && books.trips.some((t) => !t.deletedAt);
+  const grouping = hasTrips && params.get('g') !== '0' && active === 0;
+  const feed = useMemo<FeedItem[]>(() => {
+    if (!grouping) return list.map((tx) => ({ kind: 'tx', key: tx.id, tx }));
+    const live = new Map(books.trips.filter((t) => !t.deletedAt).map((t) => [t.id, t] as const));
+    return groupFeed(list, live, monthly ? { from: monthStart(month), to: monthEnd(month) } : null);
+  }, [grouping, list, books.trips, monthly, month]);
+  const visibleFeed = feed.slice(0, shown);
 
   const filteredTotal = list.reduce((sum, t) => sum + (t.status === 'posted' && typeof t.amount === 'number' && (kind === 'all' || t.type === config.form) ? t.amount : 0), 0);
   const headline = active > 0 || dated ? filteredTotal : kind === 'expense' ? summary.consumption : summary.income;
@@ -118,6 +124,15 @@ export function TransactionsPage({ kind }: { kind: 'expense' | 'income' | 'all' 
         </button>
       </div>
 
+      {hasTrips && active === 0 && (
+        <div className="flex items-center gap-2">
+          <Chip active={params.get('g') !== '0'} onClick={() => update(filter, { g: params.get('g') === '0' ? null : '0' })}>
+            ✈️ Group trips
+          </Chip>
+          <span className="text-xs text-mute">{grouping ? 'Each trip shows once, on its last day.' : 'Showing every entry on its own.'}</span>
+        </div>
+      )}
+
       {chips.length > 0 && (
         <div className="flex flex-wrap items-center gap-2">
           {chips.map((c) => (
@@ -131,7 +146,7 @@ export function TransactionsPage({ kind }: { kind: 'expense' | 'income' | 'all' 
 
       {books.loading ? (
         <div className="h-40" aria-busy="true" />
-      ) : groups.length === 0 ? (
+      ) : feed.length === 0 ? (
         <EmptyState action={active > 0 ? <button type="button" className="btn-quiet" onClick={() => update(emptyFilter())}>Clear filters</button> : <button type="button" className="btn-quiet" onClick={() => openForm({ type: config.form })}>{config.cta}</button>}>
           {active > 0 || dated ? 'Nothing matches these filters.' : config.empty}
         </EmptyState>
@@ -139,13 +154,17 @@ export function TransactionsPage({ kind }: { kind: 'expense' | 'income' | 'all' 
         <>
           {/* One flowing grid, newest first. Every card carries its own date, so there are no gaps between days. */}
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 2xl:grid-cols-5">
-            {groups.flatMap(([, items]) => items).map((tx) => (
-              <TxCard key={tx.id} tx={tx} category={tx.categoryId ? books.categoryById.get(tx.categoryId) : undefined} />
-            ))}
+            {visibleFeed.map((item) =>
+              item.kind === 'trip' ? (
+                <TripCard key={`trip-${item.trip.id}`} trip={item.trip} />
+              ) : (
+                <TxCard key={item.tx.id} tx={item.tx} category={item.tx.categoryId ? books.categoryById.get(item.tx.categoryId) : undefined} />
+              ),
+            )}
           </div>
-          {list.length > shown && (
+          {feed.length > shown && (
             <div className="text-center">
-              <button type="button" className="btn-quiet" onClick={() => setShown((n) => n + PAGE)}>Show more ({list.length - shown} left)</button>
+              <button type="button" className="btn-quiet" onClick={() => setShown((n) => n + PAGE)}>Show more ({feed.length - shown} left)</button>
             </div>
           )}
         </>

@@ -124,6 +124,8 @@ export interface Transaction extends Base {
   investmentId?: string;
   /** IPO events: which application this belongs to. */
   ipoId?: string;
+  /** Expenses: the trip or event this entry is grouped under. */
+  tripId?: string;
   /** Debt events and credit-card purchases: which debt this belongs to. */
   liabilityId?: string;
   /** Investment events: units bought or sold, as a whole number of 1/10,000ths of a unit. */
@@ -243,6 +245,18 @@ export const INVESTMENT_KINDS: { id: InvestmentKind; name: string }[] = [
  * tracked on its own and is never an expense. Once shares are allotted they become a holding
  * (`investmentId`), so cost, charges and profit use the same weighted-average engine as any trade.
  */
+/** A trip or event that several entries are grouped under. Grouping is only a label: it never changes any balance. */
+export interface Trip extends Base {
+  name: string;
+  startDate: string;
+  endDate: string;
+  /** One emoji shown on the card. */
+  emoji?: string;
+  /** Optional spending plan for the whole trip, in paise. */
+  budget?: Paise;
+  notes?: string;
+}
+
 export interface Ipo extends Base {
   company: string;
   appliedDate: string;

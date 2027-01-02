@@ -133,7 +133,7 @@ export class Repo {
   async purgeExpired(): Promise<number> {
     const cutoff = this.now() - RETENTION_DAYS * DAY_MS;
     let purged = 0;
-    const purgeable: Collection[] = ['transactions', 'budgets', 'liabilities', 'investments', 'ipos', 'valuations', 'planner', 'recurring', 'dayflags', 'notices'];
+    const purgeable: Collection[] = ['transactions', 'budgets', 'liabilities', 'investments', 'ipos', 'trips', 'valuations', 'planner', 'recurring', 'dayflags', 'notices'];
     const tables = purgeable.map((c) => this.db.table(c));
     await this.db.transaction('rw', [...tables, this.db.outbox], async () => {
       for (const collection of purgeable) {

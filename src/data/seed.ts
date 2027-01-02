@@ -176,7 +176,7 @@ export async function seedDummy(db: FinanceDB, today: string, force = false): Pr
   const fresh = (await getMeta<boolean>(db, SEEDED_KEY)) && (await getMeta<number>(db, DEMO_VERSION_KEY)) === DEMO_VERSION && (await getMeta<string>(db, DEMO_MONTH_KEY)) === monthKeyOf(today);
   if (!force && fresh) return;
   const d = generateDummyData(today);
-  const tables = [db.transactions, db.categories, db.settings, db.history, db.budgets, db.liabilities, db.investments, db.valuations, db.ipos, db.planner, db.recurring, db.dayflags, db.notices, db.attachments, db.outbox, db.meta];
+  const tables = [db.transactions, db.categories, db.settings, db.history, db.budgets, db.liabilities, db.investments, db.valuations, db.ipos, db.trips, db.planner, db.recurring, db.dayflags, db.notices, db.attachments, db.outbox, db.meta];
   await db.transaction('rw', tables, async () => {
     await Promise.all(tables.filter((t) => t.name !== 'meta').map((t) => t.clear()));
     await db.categories.bulkAdd(d.categories);

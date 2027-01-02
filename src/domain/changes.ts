@@ -17,6 +17,7 @@ const LABELS: Record<string, string> = {
   fundingSource: 'Funded from',
   pool: 'Pool',
   liabilityId: 'Debt',
+  tripId: 'Trip',
   toPool: 'To pool',
   subcategory: 'Subcategory',
   particular: 'Item',

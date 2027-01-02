@@ -7,6 +7,7 @@ import type {
   Investment,
   Liability,
   Ipo,
+  Trip,
   Mode,
   NoticeState,
   PlannerItem,
@@ -26,6 +27,7 @@ export const COLLECTIONS = [
   'liabilities',
   'investments',
   'ipos',
+  'trips',
   'valuations',
   'planner',
   'recurring',
@@ -70,6 +72,7 @@ export class FinanceDB extends Dexie {
   liabilities!: Table<Liability, string>;
   investments!: Table<Investment, string>;
   ipos!: Table<Ipo, string>;
+  trips!: Table<Trip, string>;
   valuations!: Table<Valuation, string>;
   planner!: Table<PlannerItem, string>;
   recurring!: Table<RecurringTemplate, string>;
@@ -105,6 +108,10 @@ export class FinanceDB extends Dexie {
     // no longer reads it, but nothing a person entered in an earlier version is deleted from the device.
     this.version(3).stores({
       ipos: 'id, appliedDate',
+    });
+    // Version 4: trips arrive. Only a new table, so nothing existing is touched.
+    this.version(4).stores({
+      trips: 'id, endDate',
     });
   }
 }

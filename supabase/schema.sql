@@ -15,7 +15,7 @@
 create sequence if not exists public.records_seq;
 
 create table if not exists public.records (
-  collection text   not null check (collection in ('transactions', 'categories', 'settings', 'history', 'budgets', 'liabilities', 'ipos', 'investments', 'valuations', 'planner', 'recurring', 'dayflags', 'notices')),
+  collection text   not null check (collection in ('transactions', 'categories', 'settings', 'history', 'budgets', 'liabilities', 'ipos', 'trips', 'investments', 'valuations', 'planner', 'recurring', 'dayflags', 'notices')),
   id         text   not null,
   user_id    uuid   not null default auth.uid() references auth.users (id) on delete cascade,
   updated_at bigint not null,           -- epoch milliseconds of the last edit; the newer edit wins
@@ -27,7 +27,7 @@ create table if not exists public.records (
 -- If this file was run in an older version, widen the allowed collections. Harmless on a fresh project.
 alter table public.records drop constraint if exists records_collection_check;
 alter table public.records add constraint records_collection_check
-  check (collection in ('transactions', 'categories', 'settings', 'history', 'budgets', 'liabilities', 'ipos', 'investments', 'valuations', 'planner', 'recurring', 'dayflags', 'notices'));
+  check (collection in ('transactions', 'categories', 'settings', 'history', 'budgets', 'liabilities', 'ipos', 'trips', 'investments', 'valuations', 'planner', 'recurring', 'dayflags', 'notices'));
 
 create index if not exists records_seq_idx on public.records (seq);
 

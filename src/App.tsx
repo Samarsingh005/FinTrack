@@ -13,6 +13,7 @@ const page = <T extends Record<string, React.ComponentType>>(load: () => Promise
 const CalendarPage = page(() => import('./pages/CalendarPage'), 'CalendarPage');
 const PoolsPage = page(() => import('./pages/PoolsPage'), 'PoolsPage');
 const BudgetsPage = page(() => import('./pages/BudgetsPage'), 'BudgetsPage');
+const TripsPage = page(() => import('./pages/TripsPage'), 'TripsPage');
 const IpoPage = page(() => import('./pages/IpoPage'), 'IpoPage');
 const DebtsPage = page(() => import('./pages/DebtsPage'), 'DebtsPage');
 const NetWorthPage = page(() => import('./pages/NetWorthPage'), 'NetWorthPage');
@@ -63,6 +64,7 @@ export function App() {
             <Route path="/calendar" element={<CalendarPage />} />
             <Route path="/pools" element={<PoolsPage />} />
             <Route path="/budgets" element={<BudgetsPage />} />
+            <Route path="/trips" element={<TripsPage />} />
             <Route path="/ipo" element={<IpoPage />} />
             <Route path="/debts" element={<DebtsPage />} />
             <Route path="/net-worth" element={<NetWorthPage />} />

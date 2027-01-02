@@ -8,6 +8,7 @@ import {
   List,
   PiggyBank,
   HandCoins,
+  Plane,
   Plus,
   Repeat,
   Rocket,
@@ -30,6 +31,7 @@ import { NotificationBell } from './NotificationBell';
 import { RefundHost } from './RefundDialog';
 import { OfflineBanner, SampleChip, SyncChip, UpdatePrompt } from './StatusBits';
 import { Toaster } from './Toast';
+import { TripDetailHost } from './TripDetail';
 import { TxDetailHost } from './TxDetail';
 import { TxFormHost } from './TxForm';
 
@@ -71,6 +73,7 @@ const GROUPS: { name: string; items: NavItem[] }[] = [
     name: 'Plan ahead',
     items: [
       { to: '/planner', label: 'Planner', icon: Target },
+      { to: '/trips', label: 'Trips', icon: Plane },
       { to: '/recurring', label: 'Repeating', icon: Repeat },
     ],
   },
@@ -217,6 +220,7 @@ export function Shell({ children }: { children: ReactNode }) {
 
       <TxFormHost />
       <TxDetailHost />
+      <TripDetailHost />
       <RefundHost />
       <Toaster />
       <Housekeeping />
